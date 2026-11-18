@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: hospital-management
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/hospital_management
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
