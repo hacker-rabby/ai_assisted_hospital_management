@@ -22,16 +22,12 @@ import java.util.List;
 public class PatientService {
 
     private final PatientRepository patientRepository;
-    private final UserRepository userRepository;
+    private final EntityFinderService entityFinderService;
 
     // Creating User
     public PatientResponse createPatient(PatientRequest request){
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User account not found. Register the user first."
-                ));
+        User user = entityFinderService.findUserByEmail(request.getEmail());
 
         if(user.getRole()!= Role.PATIENT){
             throw new ResponseStatusException(
@@ -71,27 +67,14 @@ public class PatientService {
     // Get Patient by ID
     @Transactional(readOnly = true)
     public PatientResponse getPatientById(Long id){
-        Patient patient = patientRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Patient not found with ID: "+id
-                ));
-
+        Patient patient = entityFinderService.findPatientById(id);
         return convertToResponse(patient);
     }
 
     // Update Patient
     public PatientResponse updatePatient(Long id, PatientRequest request){
-        Patient patient = patientRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Patient not found with ID:"+id
-                ));
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User account not found"
-                ));
+        Patient patient = entityFinderService.findPatientById(id);
+        User user = entityFinderService.findUserByEmail(request.getEmail());
 
         if(user.getRole()!=Role.PATIENT){
             throw new ResponseStatusException(
@@ -116,21 +99,13 @@ public class PatientService {
         patient.setPhone(request.getPhone());
 
         Patient updatePatient = patientRepository.save(patient);
-
         return convertToResponse(updatePatient);
-
-
     }
 
 
     // Delete Patient
     public void deletePatient(Long id){
-        Patient patient = patientRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Patient not found with ID: "+id
-                ));
-
+        Patient patient = entityFinderService.findPatientById(id);
         patientRepository.delete(patient);
     }
 

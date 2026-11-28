@@ -22,8 +22,7 @@ import java.util.List;
 public class DoctorService {
 
     private final DoctorRepository doctorRepository;
-    private final DepartmentRepository departmentRepository;
-    private final UserRepository userRepository;
+    private final EntityFinderService entityFinderService;
 
     // Create Doctor
     public DoctorResponse createDoctor(DoctorRequest request){
@@ -32,12 +31,7 @@ public class DoctorService {
         String licenseNumber = request.getLicenseNumber();
 
         // Find user account
-        User user = userRepository.findByEmail(email).orElseThrow(
-                ()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User account not found"
-                )
-        );
+        User user = entityFinderService.findUserByEmail(email);
 
         // Check user role
         if(user.getRole()!= Role.DOCTOR){
@@ -64,11 +58,7 @@ public class DoctorService {
         }
 
         // Find Department
-        Department department = departmentRepository.findById(request.getDepartmentId())
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Department not found"
-                ));
+        Department department = entityFinderService.findDepartmentById(request.getDepartmentId());
 
         Doctor doctor = new Doctor();
 
@@ -93,34 +83,19 @@ public class DoctorService {
 
     // Get Doctor By ID
     public DoctorResponse getDoctorById(Long id){
-
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Doctor not found"
-                ));
-
+        Doctor doctor = entityFinderService.findDoctorById(id);
         return convertToResponse(doctor);
     }
 
     // Update Doctor
     public DoctorResponse updateDoctor(Long id,DoctorRequest request){
 
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Doctor not found"
-                ));
+        Doctor doctor = entityFinderService.findDoctorById(id);
 
         String email = request.getEmail().trim();
         String licenseNumber = request.getLicenseNumber();
-
         // Find User
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "User account not found"
-                ));
+        User user = entityFinderService.findUserByEmail(email);
 
         if(user.getRole()!=Role.DOCTOR){
             throw new ResponseStatusException(
@@ -150,12 +125,7 @@ public class DoctorService {
         }
 
         // Find department
-        Department department = departmentRepository.findById(
-                request.getDepartmentId())
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Department not found"
-                ));
+        Department department = entityFinderService.findDepartmentById(request.getDepartmentId());
 
         // Update
         doctor.setUser(user);
@@ -171,15 +141,8 @@ public class DoctorService {
 
     // Delete Doctor Profile
     public void deleteDoctor(Long id){
-
-        Doctor doctor = doctorRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Doctor not found"
-                ));
-
+        Doctor doctor = entityFinderService.findDoctorById(id);
         doctorRepository.delete(doctor);
-
     }
 
     // Entity to DTO conversion

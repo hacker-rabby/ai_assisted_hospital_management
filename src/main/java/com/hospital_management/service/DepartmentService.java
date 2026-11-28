@@ -18,6 +18,7 @@ public class DepartmentService {
 
     private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
+    private final EntityFinderService entityFinderService;
 
     // Create Department
     public DepartmentResponse createDepartment(DepartmentRequest request){
@@ -49,22 +50,13 @@ public class DepartmentService {
 
     // Get Department By ID
     public DepartmentResponse getDepartmentById(Long id){
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Department not found"
-                ));
+        Department department = entityFinderService.findDepartmentById(id);
         return convertToResponse(department);
     }
 
     // Update Department
     public DepartmentResponse updateDepartment(Long id,DepartmentRequest request){
-        Department department = departmentRepository.findById(id).orElseThrow(
-                ()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Department not found"
-                )
-        );
+        Department department = entityFinderService.findDepartmentById(id);
 
         boolean duplicateName = departmentRepository.existsByNameIgnoreCase(request.getName().trim());
 
@@ -86,11 +78,7 @@ public class DepartmentService {
     // Delete Department
     public void deleteDepartment(Long id){
 
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(()->new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Department not found"
-                ));
+        Department department = entityFinderService.findDepartmentById(id);
 
         // Prevent deletion if doctors belong to this department
         if(doctorRepository.existsByDepartmentId(id)){

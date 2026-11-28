@@ -14,6 +14,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 @Configuration
 @EnableMethodSecurity
@@ -21,7 +25,9 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
-      return http.csrf(AbstractHttpConfigurer::disable)
+      return http
+              .cors(cors->{})
+              .csrf(AbstractHttpConfigurer::disable)
                  .authorizeHttpRequests(auth->auth
                       .requestMatchers("/api/health","/api/auth/register")
                       .permitAll()
@@ -33,6 +39,7 @@ public class SecurityConfig {
               .build();
 
     }
+
 
     @Bean
     public UserDetailsService userDetailsService(UserRepository userRepository){
