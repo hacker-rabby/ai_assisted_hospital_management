@@ -92,7 +92,6 @@ public class PrescriptionService {
            if(!medicalRecord.getPatient().getId().equals(patient.getId()) || !medicalRecord.getDoctor().getId().equals(doctor.getId())){
                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Medical record does not belong to this patient and doctor");
            }
-
            prescription.setMedicalRecord(medicalRecord);
         }
 
