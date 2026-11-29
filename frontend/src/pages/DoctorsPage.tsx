@@ -93,7 +93,7 @@ export function DoctorsPage() {
     setDepartmentId(departments[0] ? String(departments[0].id) : '')
     setSpecialization('')
     setLicenseNumber('')
-    setConsultationFee('100')
+    setConsultationFee('700')
     setOpen(true)
   }
 
