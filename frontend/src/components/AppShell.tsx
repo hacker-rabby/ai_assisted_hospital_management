@@ -101,8 +101,10 @@ const NAV_ITEMS: NavItem[] = [
   },
 ]
 
+const ALL_ROLES: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT']
+
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth()
+  const { user, isPreview } = useAuth()
   if (!user) return null
 
   const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role))
@@ -143,19 +145,23 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="border-t border-sidebar-border px-4 py-3 text-xs text-muted-foreground">
         <div className="truncate font-medium text-foreground">{user.email}</div>
-        <div>{formatRoleLabel(user.role)}</div>
+        <div>
+          {formatRoleLabel(user.role)}
+          {isPreview ? ' (Preview)' : ''}
+        </div>
       </div>
     </div>
   )
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, signOut } = useAuth()
+  const { user, isPreview, enterPreview, signOut } = useAuth()
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
 
   useEffect(() => {
+    if (isPreview) return
     let mounted = true
     healthApi
       .check()
@@ -168,7 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [location.pathname])
+  }, [isPreview, location.pathname])
 
   const currentItem = NAV_ITEMS.find((item) =>
     item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
@@ -210,23 +216,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3">
             <div
               className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
-              title={apiHealthy ? 'Spring Boot API reachable' : 'Spring Boot API offline'}
+              title={
+                isPreview
+                  ? 'Running in offline UI preview mode with sample data'
+                  : apiHealthy
+                    ? 'Spring Boot API reachable'
+                    : 'Spring Boot API offline'
+              }
             >
               <Activity
                 className={`size-3.5 ${
-                  apiHealthy === true
-                    ? 'text-primary'
-                    : apiHealthy === false
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
+                  isPreview
+                    ? 'text-amber-600'
+                    : apiHealthy === true
+                      ? 'text-primary'
+                      : apiHealthy === false
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
                 }`}
               />
               <span>
-                {apiHealthy === true
-                  ? 'API connected'
-                  : apiHealthy === false
-                    ? 'API offline'
-                    : 'Checking API'}
+                {isPreview
+                  ? 'Preview mode'
+                  : apiHealthy === true
+                    ? 'API connected'
+                    : apiHealthy === false
+                      ? 'API offline'
+                      : 'Checking API'}
               </span>
             </div>
 
@@ -246,12 +262,30 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {formatRoleLabel(user.role)}
+                      {isPreview ? ' · Preview' : ''}
                     </div>
                   </DropdownMenuLabel>
+                  {isPreview && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
+                        Switch preview role
+                      </DropdownMenuLabel>
+                      {ALL_ROLES.map((r) => (
+                        <DropdownMenuItem
+                          key={r}
+                          onClick={() => enterPreview(r)}
+                          className={r === user.role ? 'font-medium text-primary' : ''}
+                        >
+                          <span>{formatRoleLabel(r)}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    </>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={signOut} className="text-destructive">
                     <LogOut className="size-4" />
-                    <span>Sign out</span>
+                    <span>{isPreview ? 'Exit preview' : 'Sign out'}</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

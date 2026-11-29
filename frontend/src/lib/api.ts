@@ -1,3 +1,4 @@
+import { getPreviewRole, mockStore } from '@/lib/mockStore'
 import type {
   AdminCreateUserRequest,
   AdminDashboardResponse,
@@ -54,6 +55,10 @@ export function setStoredCredentials(email: string, password: string): string {
 
 export function clearStoredCredentials(): void {
   sessionStorage.removeItem(AUTH_STORAGE_KEY)
+}
+
+function isPreview(): boolean {
+  return getPreviewRole() !== null
 }
 
 async function parseErrorMessage(response: Response): Promise<string> {
@@ -144,129 +149,189 @@ export const authApi = {
 }
 
 export const dashboardApi = {
-  admin: () => request<AdminDashboardResponse>('/api/dashboard/admin'),
-  doctor: () => request<DoctorDashboardResponse>('/api/dashboard/doctor'),
-  patient: () => request<PatientDashboardResponse>('/api/dashboard/patient'),
+  admin: async () =>
+    isPreview() ? mockStore.adminDashboard() : request<AdminDashboardResponse>('/api/dashboard/admin'),
+  doctor: async () =>
+    isPreview() ? mockStore.doctorDashboard() : request<DoctorDashboardResponse>('/api/dashboard/doctor'),
+  patient: async () =>
+    isPreview() ? mockStore.patientDashboard() : request<PatientDashboardResponse>('/api/dashboard/patient'),
 }
 
 export const adminUsersApi = {
-  list: () => request<AdminUserResponse[]>('/api/admin/users'),
+  list: async () =>
+    isPreview() ? mockStore.listUsers() : request<AdminUserResponse[]>('/api/admin/users'),
   getById: (id: number) => request<AdminUserResponse>(`/api/admin/users/${id}`),
-  create: (payload: AdminCreateUserRequest) =>
-    request<AdminUserResponse>('/api/admin/users', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  resetPassword: (id: number, payload: AdminResetPasswordRequest) =>
-    request<AdminUserResponse>(`/api/admin/users/${id}/password`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  updateStatus: (id: number, active: boolean) =>
-    request<AdminUserResponse>(`/api/admin/users/${id}/status?active=${active}`, {
-      method: 'PATCH',
-    }),
+  create: async (payload: AdminCreateUserRequest) =>
+    isPreview()
+      ? mockStore.createUser(payload)
+      : request<AdminUserResponse>('/api/admin/users', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  resetPassword: async (id: number, payload: AdminResetPasswordRequest) =>
+    isPreview()
+      ? mockStore.resetPassword(id, payload)
+      : request<AdminUserResponse>(`/api/admin/users/${id}/password`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        }),
+  updateStatus: async (id: number, active: boolean) =>
+    isPreview()
+      ? mockStore.updateUserStatus(id, active)
+      : request<AdminUserResponse>(`/api/admin/users/${id}/status?active=${active}`, {
+          method: 'PATCH',
+        }),
 }
 
 export const departmentsApi = {
-  list: () => request<DepartmentResponse[]>('/api/departments'),
-  create: (payload: DepartmentRequest) =>
-    request<DepartmentResponse>('/api/departments', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  update: (id: number, payload: DepartmentRequest) =>
-    request<DepartmentResponse>(`/api/departments/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-  remove: (id: number) =>
-    request<void>(`/api/departments/${id}`, {
-      method: 'DELETE',
-    }),
+  list: async () =>
+    isPreview() ? mockStore.listDepartments() : request<DepartmentResponse[]>('/api/departments'),
+  create: async (payload: DepartmentRequest) =>
+    isPreview()
+      ? mockStore.createDepartment(payload)
+      : request<DepartmentResponse>('/api/departments', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  update: async (id: number, payload: DepartmentRequest) =>
+    isPreview()
+      ? mockStore.updateDepartment(id, payload)
+      : request<DepartmentResponse>(`/api/departments/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
+  remove: async (id: number) => {
+    if (isPreview()) {
+      mockStore.removeDepartment(id)
+      return
+    }
+    await request<void>(`/api/departments/${id}`, { method: 'DELETE' })
+  },
 }
 
 export const doctorsApi = {
-  list: () => request<DoctorResponse[]>('/api/doctors'),
-  create: (payload: DoctorRequest) =>
-    request<DoctorResponse>('/api/doctors', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  update: (id: number, payload: DoctorRequest) =>
-    request<DoctorResponse>(`/api/doctors/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-  remove: (id: number) =>
-    request<void>(`/api/doctors/${id}`, {
-      method: 'DELETE',
-    }),
+  list: async () =>
+    isPreview() ? mockStore.listDoctors() : request<DoctorResponse[]>('/api/doctors'),
+  create: async (payload: DoctorRequest) =>
+    isPreview()
+      ? mockStore.createDoctor(payload)
+      : request<DoctorResponse>('/api/doctors', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  update: async (id: number, payload: DoctorRequest) =>
+    isPreview()
+      ? mockStore.updateDoctor(id, payload)
+      : request<DoctorResponse>(`/api/doctors/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
+  remove: async (id: number) => {
+    if (isPreview()) {
+      mockStore.removeDoctor(id)
+      return
+    }
+    await request<void>(`/api/doctors/${id}`, { method: 'DELETE' })
+  },
 }
 
 export const patientsApi = {
-  list: () => request<PatientResponse[]>('/api/patients'),
-  create: (payload: PatientRequest) =>
-    request<PatientResponse>('/api/patients', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  update: (id: number, payload: PatientRequest) =>
-    request<PatientResponse>(`/api/patients/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-  remove: (id: number) =>
-    request<void>(`/api/patients/${id}`, {
-      method: 'DELETE',
-    }),
+  list: async () =>
+    isPreview() ? mockStore.listPatients() : request<PatientResponse[]>('/api/patients'),
+  create: async (payload: PatientRequest) =>
+    isPreview()
+      ? mockStore.createPatient(payload)
+      : request<PatientResponse>('/api/patients', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  update: async (id: number, payload: PatientRequest) =>
+    isPreview()
+      ? mockStore.updatePatient(id, payload)
+      : request<PatientResponse>(`/api/patients/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
+  remove: async (id: number) => {
+    if (isPreview()) {
+      mockStore.removePatient(id)
+      return
+    }
+    await request<void>(`/api/patients/${id}`, { method: 'DELETE' })
+  },
 }
 
 export const appointmentsApi = {
-  list: () => request<AppointmentResponse[]>('/api/appointments'),
-  create: (payload: AppointmentRequest) =>
-    request<AppointmentResponse>('/api/appointments', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  updateStatus: (id: number, status: AppointmentStatus) =>
-    request<AppointmentResponse>(`/api/appointments/${id}/status?status=${status}`, {
-      method: 'PATCH',
-    }),
-  remove: (id: number) =>
-    request<void>(`/api/appointments/${id}`, {
-      method: 'DELETE',
-    }),
+  list: async () =>
+    isPreview() ? mockStore.listAppointments() : request<AppointmentResponse[]>('/api/appointments'),
+  create: async (payload: AppointmentRequest) =>
+    isPreview()
+      ? mockStore.createAppointment(payload)
+      : request<AppointmentResponse>('/api/appointments', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  updateStatus: async (id: number, status: AppointmentStatus) =>
+    isPreview()
+      ? mockStore.updateAppointmentStatus(id, status)
+      : request<AppointmentResponse>(`/api/appointments/${id}/status?status=${status}`, {
+          method: 'PATCH',
+        }),
+  remove: async (id: number) => {
+    if (isPreview()) {
+      mockStore.removeAppointment(id)
+      return
+    }
+    await request<void>(`/api/appointments/${id}`, { method: 'DELETE' })
+  },
 }
 
 export const medicalRecordsApi = {
-  list: () => request<MedicalRecordResponse[]>('/api/medical-records'),
-  listByPatient: (patientId: number) =>
-    request<MedicalRecordResponse[]>(`/api/medical-records/patient/${patientId}`),
-  create: (payload: MedicalRecordRequest) =>
-    request<MedicalRecordResponse>('/api/medical-records', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  update: (id: number, payload: MedicalRecordRequest) =>
-    request<MedicalRecordResponse>(`/api/medical-records/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
+  list: async () =>
+    isPreview()
+      ? mockStore.listMedicalRecords()
+      : request<MedicalRecordResponse[]>('/api/medical-records'),
+  listByPatient: async (patientId: number) =>
+    isPreview()
+      ? mockStore.listMedicalRecordsByPatient(patientId)
+      : request<MedicalRecordResponse[]>(`/api/medical-records/patient/${patientId}`),
+  create: async (payload: MedicalRecordRequest) =>
+    isPreview()
+      ? mockStore.createMedicalRecord(payload)
+      : request<MedicalRecordResponse>('/api/medical-records', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  update: async (id: number, payload: MedicalRecordRequest) =>
+    isPreview()
+      ? mockStore.updateMedicalRecord(id, payload)
+      : request<MedicalRecordResponse>(`/api/medical-records/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
 }
 
 export const prescriptionsApi = {
-  list: () => request<PrescriptionResponse[]>('/api/prescriptions'),
-  listByPatient: (patientId: number) =>
-    request<PrescriptionResponse[]>(`/api/prescriptions/patient/${patientId}`),
-  create: (payload: PrescriptionRequest) =>
-    request<PrescriptionResponse>('/api/prescriptions', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  update: (id: number, payload: PrescriptionRequest) =>
-    request<PrescriptionResponse>(`/api/prescriptions/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
+  list: async () =>
+    isPreview()
+      ? mockStore.listPrescriptions()
+      : request<PrescriptionResponse[]>('/api/prescriptions'),
+  listByPatient: async (patientId: number) =>
+    isPreview()
+      ? mockStore.listPrescriptionsByPatient(patientId)
+      : request<PrescriptionResponse[]>(`/api/prescriptions/patient/${patientId}`),
+  create: async (payload: PrescriptionRequest) =>
+    isPreview()
+      ? mockStore.createPrescription(payload)
+      : request<PrescriptionResponse>('/api/prescriptions', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
+  update: async (id: number, payload: PrescriptionRequest) =>
+    isPreview()
+      ? mockStore.updatePrescription(id, payload)
+      : request<PrescriptionResponse>(`/api/prescriptions/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }),
 }

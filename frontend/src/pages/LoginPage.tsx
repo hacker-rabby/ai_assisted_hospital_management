@@ -8,9 +8,17 @@ import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/context/AuthContext'
 import { ApiError, healthApi } from '@/lib/api'
+import type { Role } from '@/types/hospital'
+
+const PREVIEW_ROLES: Array<{ role: Role; label: string }> = [
+  { role: 'ADMIN', label: 'Admin' },
+  { role: 'DOCTOR', label: 'Doctor' },
+  { role: 'RECEPTIONIST', label: 'Receptionist' },
+  { role: 'PATIENT', label: 'Patient' },
+]
 
 export function LoginPage() {
-  const { signIn, register } = useAuth()
+  const { signIn, register, enterPreview } = useAuth()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [apiUp, setApiUp] = useState<boolean | null>(null)
 
@@ -43,6 +51,8 @@ export function LoginPage() {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         toast.error('Invalid email or password, or account is inactive.')
+      } else if (err instanceof ApiError && err.status === 502) {
+        toast.error('Backend API is offline on port 8080. Use Preview mode below or start Spring Boot.')
       } else {
         toast.error(err instanceof Error ? err.message : 'Unable to sign in.')
       }
@@ -72,7 +82,11 @@ export function LoginPage() {
       setRegPassword('')
       setTab('login')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Registration failed.')
+      if (err instanceof ApiError && err.status === 502) {
+        toast.error('Backend API is offline on port 8080. Use Preview mode below or start Spring Boot.')
+      } else {
+        toast.error(err instanceof Error ? err.message : 'Registration failed.')
+      }
     } finally {
       setRegBusy(false)
     }
@@ -80,7 +94,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-[400px] space-y-6">
+      <div className="w-full max-w-[400px] space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ClipboardList className="size-5 text-primary" />
@@ -102,7 +116,7 @@ export function LoginPage() {
               {apiUp === true
                 ? 'API online'
                 : apiUp === false
-                  ? 'API unreachable'
+                  ? 'API offline'
                   : 'Checking API'}
             </span>
           </div>
@@ -206,10 +220,29 @@ export function LoginPage() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground">
-          Protected by role-based access control. Staff accounts are provisioned by an
-          administrator.
-        </p>
+        <Card className="border border-border shadow-none">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">
+              Skip login (UI preview mode)
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Explore all screens with local in-memory sample data when the Spring Boot API is not running.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-2">
+            {PREVIEW_ROLES.map((item) => (
+              <Button
+                key={item.role}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => enterPreview(item.role)}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
