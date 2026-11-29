@@ -280,7 +280,7 @@ export function DoctorsPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="doc-email">Doctor account email</Label>
+              <Label htmlFor="doc-email">Doctor email account</Label>
               <Input
                 id="doc-email"
                 type="email"
