@@ -2,12 +2,11 @@ spring:
   application:
     name: hospital-management
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/hospitalManagementSystem}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/hospital_management}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
-    database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
       ddl-auto: update
     show-sql: true
