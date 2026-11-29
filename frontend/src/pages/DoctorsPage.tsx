@@ -49,7 +49,7 @@ export function DoctorsPage() {
   const [departmentId, setDepartmentId] = useState('')
   const [specialization, setSpecialization] = useState('')
   const [licenseNumber, setLicenseNumber] = useState('')
-  const [consultationFee, setConsultationFee] = useState('100')
+  const [consultationFee, setConsultationFee] = useState('700')
   const [saving, setSaving] = useState(false)
 
   const loadData = useCallback(async () => {
@@ -336,7 +336,7 @@ export function DoctorsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="doc-fee">Consultation fee (USD)</Label>
+              <Label htmlFor="doc-fee">Consultation fee (BDT)</Label>
               <Input
                 id="doc-fee"
                 type="number"
