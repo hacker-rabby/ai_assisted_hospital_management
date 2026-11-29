@@ -49,6 +49,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(
                 List.of(
                         "https://ai-assisted-hospital-management.vercel.app",
+                         "https://ai-assisted-hospital-management-qdzeu6c83-ce23037-4212.vercel.app",
                         "https://localhost:5173"
                 )
         );
