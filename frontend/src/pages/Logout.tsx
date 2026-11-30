@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
-import { useAuth } from "@/context/useAuth";
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
 
+import { useAuth } from '@/context/AuthContext'
+import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,30 +14,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from '@/components/ui/alert-dialog'
 
-import { Button } from "@/components/ui/button";
+export default function Logout() {
+  const { signOut } = useAuth()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
-const Logout = () => {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-
-  const handleLogout = () => {
-    logout();
-    setOpen(false);
-    navigate("/", { replace: true });
-  };
+  const handleLogout = async () => {
+    try {
+      setLoggingOut(true)
+      await signOut()
+      setOpen(false)
+      navigate('/', { replace: true })
+    } finally {
+      setLoggingOut(false)
+    }
+  }
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost"
-          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+          className="w-full justify-start gap-2.5 px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
-          <LogOut className="mr-2 h-4 w-4" />
-          Logout
+          <LogOut className="size-4 shrink-0" />
+          <span>Logout</span>
         </Button>
       </AlertDialogTrigger>
 
@@ -45,26 +50,29 @@ const Logout = () => {
           <AlertDialogTitle>Are you sure you want to logout?</AlertDialogTitle>
 
           <AlertDialogDescription>
-            You will be logged out of your account and redirected to the
+            You will be signed out of your account and redirected to the
             homepage. You will need to log in again to access protected
             features.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={loggingOut}>
+            Cancel
+          </AlertDialogCancel>
 
           <AlertDialogAction
-            onClick={handleLogout}
-            className="bg-red-600 hover:bg-red-700"
+            onClick={(event) => {
+              event.preventDefault()
+              void handleLogout()
+            }}
+            disabled={loggingOut}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
+            {loggingOut ? 'Logging out...' : 'Logout'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  );
-};
-
-export default Logout;
+  )
+}
