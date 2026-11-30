@@ -9,12 +9,9 @@ import com.hospital_management.entitys.Doctor;
 import com.hospital_management.entitys.Patient;
 import com.hospital_management.entitys.User;
 import com.hospital_management.repository.AppointmentRepository;
-import com.hospital_management.repository.DoctorRepository;
-import com.hospital_management.repository.PatientRepository;
 import com.hospital_management.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -150,7 +147,7 @@ public class AppointmentService {
              Doctor doctor = entityFinderService.findDoctorByEmail(currentUser.getEmail());
 
              return appointmentRepository
-                     .findByDoctorOrderByAppointmentDateTimeAsc(doctor.getId())
+                     .findByDoctorIdOrderByAppointmentDateTimeAsc(doctor.getId())
                      .stream()
                      .map(this::convertToResponse)
                      .toList();
