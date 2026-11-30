@@ -128,9 +128,9 @@ public class AdminUserService {
         AdminUserResponse response = new AdminUserResponse();
         response.setId(user.getId());
         response.setFullName(user.getFullName());
-        response.setEmail(user.getFullName());
+        response.setEmail(user.getEmail());
         response.setRole(user.getRole());
-        response.setActive(true);
+        response.setActive(user.isActive());
 
         return response;
   }
