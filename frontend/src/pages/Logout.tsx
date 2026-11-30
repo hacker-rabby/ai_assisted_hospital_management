@@ -20,17 +20,11 @@ export default function Logout() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
 
   const handleLogout = async () => {
-    try {
-      setLoggingOut(true)
-      await signOut()
-      setOpen(false)
-      navigate('/', { replace: true })
-    } finally {
-      setLoggingOut(false)
-    }
+    await signOut()
+    setOpen(false)
+    navigate('/', { replace: true })
   }
 
   return (
@@ -38,7 +32,7 @@ export default function Logout() {
       <AlertDialogTrigger asChild>
         <Button
           variant="ghost"
-          className="w-full justify-start gap-2.5 px-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive"
+          className="w-full justify-start gap-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           <LogOut className="size-4 shrink-0" />
           <span>Logout</span>
@@ -50,26 +44,22 @@ export default function Logout() {
           <AlertDialogTitle>Are you sure you want to logout?</AlertDialogTitle>
 
           <AlertDialogDescription>
-            You will be signed out of your account and redirected to the
-            homepage. You will need to log in again to access protected
-            features.
+            You will be signed out of your account and redirected to the public
+            homepage. You will need to log in again to access protected features.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loggingOut}>
+          <AlertDialogCancel>
             Cancel
           </AlertDialogCancel>
 
           <AlertDialogAction
-            onClick={(event) => {
-              event.preventDefault()
-              void handleLogout()
-            }}
-            disabled={loggingOut}
+            onClick={handleLogout}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {loggingOut ? 'Logging out...' : 'Logout'}
+            <LogOut className="mr-2 size-4" />
+            Logout
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
