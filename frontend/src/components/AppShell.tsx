@@ -7,7 +7,6 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
-  LogOut,
   Menu,
   Pill,
   Receipt,
@@ -16,16 +15,17 @@ import {
   Stethoscope,
   Users,
 } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+
+import Logout from '@/components/Logout'
 import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
@@ -103,22 +103,30 @@ const NAV_ITEMS: NavItem[] = [
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth()
+
   if (!user) return null
 
   const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role))
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
+      {/* Sidebar header */}
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
         <ClipboardList className="size-4 text-primary" />
+
         <span className="text-sm font-semibold tracking-tight text-foreground">
           Wardline HMS
         </span>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3" aria-label="Primary">
+      {/* Navigation links */}
+      <nav
+        className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
+        aria-label="Primary"
+      >
         {items.map((item) => {
           const Icon = item.icon
+
           return (
             <NavLink
               key={item.to}
@@ -141,22 +149,34 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border px-4 py-3 text-xs text-muted-foreground">
-        <div className="truncate font-medium text-foreground">{user.email}</div>
-        <div>{formatRoleLabel(user.role)}</div>
+      {/* User information and logout */}
+      <div className="border-t border-sidebar-border px-3 py-3">
+        <div className="mb-3 px-1">
+          <div className="truncate text-xs font-medium text-foreground">
+            {user.email}
+          </div>
+
+          <div className="mt-0.5 text-xs text-muted-foreground">
+            {formatRoleLabel(user.role)}
+          </div>
+        </div>
+
+        <Logout />
       </div>
     </div>
   )
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const location = useLocation()
+
   const [mobileOpen, setMobileOpen] = useState(false)
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
 
   useEffect(() => {
     let mounted = true
+
     healthApi
       .check()
       .then((res) => {
@@ -165,26 +185,33 @@ export function AppShell({ children }: { children: ReactNode }) {
       .catch(() => {
         if (mounted) setApiHealthy(false)
       })
+
     return () => {
       mounted = false
     }
   }, [location.pathname])
 
   const currentItem = NAV_ITEMS.find((item) =>
-    item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+    item.to === '/'
+      ? location.pathname === '/'
+      : location.pathname.startsWith(item.to)
   )
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* Desktop sidebar */}
       <aside className="hidden w-[248px] shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
         <div className="sticky top-0 h-screen">
           <SidebarNav />
         </div>
       </aside>
 
+      {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Header */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
           <div className="flex items-center gap-3">
+            {/* Mobile navigation */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
                 render={
@@ -198,19 +225,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Menu className="size-4" />
               </SheetTrigger>
+
               <SheetContent side="left" className="w-[248px] p-0">
                 <SidebarNav onNavigate={() => setMobileOpen(false)} />
               </SheetContent>
             </Sheet>
+
             <span className="text-sm font-medium text-foreground">
               {currentItem?.label ?? 'Wardline HMS'}
             </span>
           </div>
 
+          {/* Header right section */}
           <div className="flex items-center gap-3">
+            {/* API status */}
             <div
               className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
-              title={apiHealthy ? 'Spring Boot API reachable' : 'Spring Boot API offline'}
+              title={
+                apiHealthy
+                  ? 'Spring Boot API reachable'
+                  : 'Spring Boot API offline'
+              }
             >
               <Activity
                 className={`size-3.5 ${
@@ -221,6 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       : 'text-muted-foreground'
                 }`}
               />
+
               <span>
                 {apiHealthy === true
                   ? 'API connected'
@@ -230,35 +266,38 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </div>
 
+            {/* User information dropdown */}
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant="outline" size="sm" className="max-w-[200px] truncate" />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="max-w-[200px] truncate"
+                    />
                   }
                 >
                   <span className="truncate">{user.email}</span>
                 </DropdownMenuTrigger>
+
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel className="font-normal">
                     <div className="truncate text-xs font-medium text-foreground">
                       {user.email}
                     </div>
+
                     <div className="text-xs text-muted-foreground">
                       {formatRoleLabel(user.role)}
                     </div>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut} className="text-destructive">
-                    <LogOut className="size-4" />
-                    <span>Sign out</span>
-                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
           </div>
         </header>
 
+        {/* Page content */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8">
           {children}
         </main>
