@@ -17,15 +17,9 @@ import {
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import Logout from '@/pages/Logout'
 
-import Logout from '@/components/Logout'
 import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
@@ -110,7 +104,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
-      {/* Sidebar header */}
+      {/* Sidebar Header */}
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
         <ClipboardList className="size-4 text-primary" />
 
@@ -119,7 +113,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         </span>
       </div>
 
-      {/* Navigation links */}
+      {/* Navigation Links */}
       <nav
         className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
         aria-label="Primary"
@@ -149,18 +143,20 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
 
-      {/* User information and logout */}
+      {/* Sidebar Footer: User Info + Logout */}
       <div className="border-t border-sidebar-border px-3 py-3">
+        {/* User Information */}
         <div className="mb-3 px-1">
           <div className="truncate text-xs font-medium text-foreground">
             {user.email}
           </div>
 
-          <div className="mt-0.5 text-xs text-muted-foreground">
+          <div className="mt-1 text-xs text-muted-foreground">
             {formatRoleLabel(user.role)}
           </div>
         </div>
 
+        {/* Logout Button */}
         <Logout />
       </div>
     </div>
@@ -174,16 +170,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
 
+  // Check API health
   useEffect(() => {
     let mounted = true
 
     healthApi
       .check()
       .then((res) => {
-        if (mounted) setApiHealthy(res.status === 'up')
+        if (mounted) {
+          setApiHealthy(res.status === 'up')
+        }
       })
       .catch(() => {
-        if (mounted) setApiHealthy(false)
+        if (mounted) {
+          setApiHealthy(false)
+        }
       })
 
     return () => {
@@ -191,6 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [location.pathname])
 
+  // Current navigation page
   const currentItem = NAV_ITEMS.find((item) =>
     item.to === '/'
       ? location.pathname === '/'
@@ -199,19 +201,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Desktop sidebar */}
+      {/* Desktop Sidebar */}
       <aside className="hidden w-[248px] shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
         <div className="sticky top-0 h-screen">
           <SidebarNav />
         </div>
       </aside>
 
-      {/* Main content area */}
+      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Header */}
+        {/* Top Navbar */}
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
           <div className="flex items-center gap-3">
-            {/* Mobile navigation */}
+            {/* Mobile Navigation */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
                 render={
@@ -231,14 +233,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SheetContent>
             </Sheet>
 
+            {/* Current Page Title */}
             <span className="text-sm font-medium text-foreground">
               {currentItem?.label ?? 'Wardline HMS'}
             </span>
           </div>
 
-          {/* Header right section */}
+          {/* Right Side Navbar */}
           <div className="flex items-center gap-3">
-            {/* API status */}
+            {/* API Health Status */}
             <div
               className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
               title={
@@ -266,38 +269,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </div>
 
-            {/* User information dropdown */}
+            {/* User Email */}
             {user && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="max-w-[200px] truncate"
-                    />
-                  }
-                >
-                  <span className="truncate">{user.email}</span>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="truncate text-xs font-medium text-foreground">
-                      {user.email}
-                    </div>
-
-                    <div className="text-xs text-muted-foreground">
-                      {formatRoleLabel(user.role)}
-                    </div>
-                  </DropdownMenuLabel>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="hidden max-w-[200px] truncate rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground sm:block">
+                {user.email}
+              </div>
             )}
           </div>
         </header>
 
-        {/* Page content */}
+        {/* Page Content */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8">
           {children}
         </main>
