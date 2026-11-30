@@ -108,10 +108,8 @@ public class AdminUserService {
         }
 
         user.setRole(newRole);
-
         User updateUser = userRepository.save(user);
         return convertToResponse(updateUser);
-
     }
 
 
