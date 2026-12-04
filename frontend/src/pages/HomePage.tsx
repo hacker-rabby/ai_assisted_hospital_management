@@ -4,12 +4,8 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import {
-  Activity,
   ChevronRight,
   Layers,
-  Play,
-  ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -163,7 +159,6 @@ export function HomePage() {
   const [activeStage, setActiveStage] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [demoOpen, setDemoOpen] = useState(false)
-  const [videoOpen, setVideoOpen] = useState(false)
   const [archOpen, setArchOpen] = useState(false)
 
   const [demoName, setDemoName] = useState('')
@@ -282,52 +277,22 @@ export function HomePage() {
       </div>
 
       {/* Fixed Minimal Top Navbar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-6 py-6 md:px-10">
-        <div className="w-16" aria-hidden="true" />
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-end gap-5 px-6 py-6 md:px-10">
+        <Link
+          to="/login"
+          className="pointer-events-auto rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-[#F8FAFC] backdrop-blur-md transition-colors hover:border-[#00E5FF]/60 hover:bg-white/15"
+        >
+          Login / Sign up
+        </Link>
 
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="AegisMed AI Home"
-          className="pointer-events-auto flex size-7 items-center justify-center bg-white text-xs font-bold tracking-tight text-[#020612] shadow-sm transition-opacity hover:opacity-90"
+          onClick={() => setMenuOpen(true)}
+          className="pointer-events-auto text-xs font-medium tracking-wide text-[#00E5FF] transition-opacity hover:opacity-80"
         >
-          A
+          menu
         </button>
-
-        <div className="flex w-16 justify-end">
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            className="pointer-events-auto text-xs font-medium tracking-wide text-[#00E5FF] transition-opacity hover:opacity-80"
-          >
-            menu
-          </button>
-        </div>
       </header>
-
-      {/* Top-Right Circular Frosted-Glass Watch Video Button (Stage 1) */}
-      <div
-        className={`pointer-events-none fixed top-24 right-8 z-20 transition-all duration-700 md:top-28 md:right-20 ${
-          activeStage === 0 ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setVideoOpen(true)}
-          className={`group flex items-center gap-4 ${
-            activeStage === 0 ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
-        >
-          <span className="flex size-16 items-center justify-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md transition-transform duration-300 group-hover:scale-105">
-            <span className="flex size-10 items-center justify-center rounded-full bg-white text-[#020612] shadow-md">
-              <Play className="ml-0.5 size-3.5 fill-current" />
-            </span>
-          </span>
-          <span className="text-xs font-normal tracking-wide text-slate-300 group-hover:text-white">
-            Watch video
-          </span>
-        </button>
-      </div>
 
       {/* Fixed Stage Typography Overlay with Clip-Mask Transitions */}
       <div className="pointer-events-none fixed inset-0 z-20">
@@ -567,59 +532,6 @@ export function HomePage() {
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Watch Video Walkthrough Modal */}
-      <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
-        <DialogContent className="border-slate-800 bg-[#071630] text-slate-100 sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-white">AegisMed AI — Platform Briefing</DialogTitle>
-            <DialogDescription className="text-slate-400">
-              How clinical intake, Spring AI document summaries, and ward bed routing work together.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 text-xs text-slate-300">
-            <div className="flex items-start gap-3 rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <Activity className="mt-0.5 size-4 shrink-0 text-[#00E5FF]" />
-              <div>
-                <div className="font-medium text-white">1. Real-Time Ward &amp; ICU Telemetry</div>
-                <p className="mt-0.5 text-slate-400">
-                  Track patient admissions, 30-minute consultation slots, and ICU bed availability in one view.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <Sparkles className="mt-0.5 size-4 shrink-0 text-[#FFB020]" />
-              <div>
-                <div className="font-medium text-white">2. Spring AI Medical Explanations</div>
-                <p className="mt-0.5 text-slate-400">
-                  Summarize authorized records and translate diagnostic terms into clear language for patients.
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-              <div>
-                <div className="font-medium text-white">3. Strict Role-Based Access Control</div>
-                <p className="mt-0.5 text-slate-400">
-                  Separate views and permissions for Administrators, Doctors, Receptionists, and Patients.
-                </p>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              onClick={() => {
-                setVideoOpen(false)
-                launchSandbox('/overview')
-              }}
-              className="bg-white text-[#020612] hover:bg-slate-200"
-            >
-              Launch Live Console
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 
