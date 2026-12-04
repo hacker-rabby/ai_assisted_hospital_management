@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  Building2,
+  DollarSign,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  Trash2,
+  UserCheck,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/PageHeader'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -87,6 +98,15 @@ export function DoctorsPage() {
       })
   }, [deptFilter, doctors, query])
 
+  const stats = useMemo(() => {
+    const coveredDepts = new Set(doctors.map((d) => d.departmentId)).size
+    const avgFee =
+      doctors.length > 0
+        ? doctors.reduce((acc, d) => acc + Number(d.consultationFee || 0), 0) / doctors.length
+        : 0
+    return { coveredDepts, avgFee }
+  }, [doctors])
+
   function openCreate() {
     setEditing(null)
     setEmail('')
@@ -163,56 +183,125 @@ export function DoctorsPage() {
   }, [departmentId, departments])
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Doctors"
-        subtitle="Physician directory, departments, licenses, and consultation fees."
+    <div className="space-y-5 pb-6">
+      <PageHero
+        pillLabel="Medical Staff Roster · Morning Shift"
+        title="Staff"
+        subtitle="Physicians, specializations, medical licenses, and consultation fee schedules."
         actions={
-          isAdmin ? (
-            <Button size="sm" onClick={openCreate}>
-              <Plus className="size-4" />
-              <span>Add doctor</span>
-            </Button>
-          ) : null
+          <>
+            {isAdmin && (
+              <>
+                <Link
+                  to="/users"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <ShieldCheck className="size-3.5" />
+                  <span>Staff &amp; Access</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={openCreate}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
+                >
+                  <span>Add Doctor</span>
+                  <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                    <Plus className="size-3.5" />
+                  </span>
+                </button>
+              </>
+            )}
+          </>
         }
+        kpis={[
+          {
+            label: 'Physicians',
+            value: doctors.length,
+            unit: 'registered',
+            badge: 'Active',
+            badgeTone: 'positive',
+            icon: <Stethoscope className="size-3.5" />,
+            spark: [4, 5, 5, 6, 7, 7, 8, 9],
+          },
+          {
+            label: 'Departments Covered',
+            value: stats.coveredDepts,
+            unit: `of ${departments.length}`,
+            badge: 'Specialties',
+            badgeTone: 'neutral',
+            icon: <Building2 className="size-3.5" />,
+            spark: [3, 3, 4, 4, 5, 5, 6, 6],
+          },
+          {
+            label: 'Avg. Consultation',
+            value: formatCurrency(stats.avgFee),
+            badge: 'Fee schedule',
+            badgeTone: 'neutral',
+            icon: <DollarSign className="size-3.5" />,
+            spark: [5, 6, 5, 7, 6, 7, 7, 8],
+          },
+          {
+            label: 'Shift Coverage',
+            value: '66',
+            unit: 'on duty',
+            badge: '08:00–16:00',
+            badgeTone: 'positive',
+            icon: <UserCheck className="size-3.5" />,
+            spark: [6, 7, 8, 8, 9, 9, 10, 10],
+          },
+        ]}
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="w-full sm:w-56">
-          <Select value={deptFilter} onValueChange={(v) => setDeptFilter(v ?? 'ALL')}>
-            <SelectTrigger className="w-full bg-card">
-              <SelectValue>{filterDeptLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All departments</SelectItem>
-              {departments.map((d) => (
-                <SelectItem key={d.id} value={String(d.id)}>
-                  {d.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-xs">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
+              <Stethoscope className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Physician Roster</h2>
+              <p className="text-xs text-muted-foreground">
+                {filtered.length} physician{filtered.length === 1 ? '' : 's'} listed
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-48">
+              <Select value={deptFilter} onValueChange={(v) => setDeptFilter(v ?? 'ALL')}>
+                <SelectTrigger className="h-8 w-full rounded-full bg-muted/40 text-xs">
+                  <SelectValue>{filterDeptLabel}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All departments</SelectItem>
+                  {departments.map((d) => (
+                    <SelectItem key={d.id} value={String(d.id)}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                placeholder="Search name, specialty, license..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8 w-full rounded-full border border-border bg-muted/40 pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search name, specialty, license..."
-            className="bg-card pl-8"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-border bg-card">
         {loading ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             Loading doctors...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             No doctors found.
           </div>
         ) : (
@@ -223,59 +312,80 @@ export function DoctorsPage() {
                 <TableHead>Department</TableHead>
                 <TableHead>Specialization</TableHead>
                 <TableHead>License</TableHead>
-                <TableHead className="text-right">Fee</TableHead>
+                <TableHead className="text-right">Consultation Fee</TableHead>
                 {isAdmin && <TableHead className="text-right">Actions</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((doc) => (
-                <TableRow key={doc.id}>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{doc.fullName}</div>
-                    <div className="text-xs text-muted-foreground">{doc.email}</div>
-                  </TableCell>
-                  <TableCell>{doc.departmentName}</TableCell>
-                  <TableCell className="text-muted-foreground">{doc.specialization}</TableCell>
-                  <TableCell className="font-mono text-xs">{doc.licenseNumber}</TableCell>
-                  <TableCell className="text-right font-mono text-xs tabular-nums">
-                    {formatCurrency(doc.consultationFee)}
-                  </TableCell>
-                  {isAdmin && (
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Edit ${doc.fullName}`}
-                          onClick={() => openEdit(doc)}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          className="text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete ${doc.fullName}`}
-                          onClick={() => handleDelete(doc)}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
+              {filtered.map((doc) => {
+                const initials = doc.fullName
+                  .replace(/^Dr\.\s*/i, '')
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()
+                return (
+                  <TableRow key={doc.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-primary">
+                          {initials}
+                        </span>
+                        <div>
+                          <div className="font-medium text-foreground">{doc.fullName}</div>
+                          <div className="text-xs text-muted-foreground">{doc.email}</div>
+                        </div>
                       </div>
                     </TableCell>
-                  )}
-                </TableRow>
-              ))}
+                    <TableCell>
+                      <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground">
+                        {doc.departmentName}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{doc.specialization}</TableCell>
+                    <TableCell className="font-mono text-xs">{doc.licenseNumber}</TableCell>
+                    <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                      {formatCurrency(doc.consultationFee)}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full"
+                            aria-label={`Edit ${doc.fullName}`}
+                            onClick={() => openEdit(doc)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete ${doc.fullName}`}
+                            onClick={() => handleDelete(doc)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         )}
-      </div>
+      </section>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit doctor profile' : 'Create doctor profile'}</DialogTitle>
             <DialogDescription>
-              The user account must already exist in Staff & Access with the Doctor role.
+              The user account must already exist in Staff &amp; Access with the Doctor role.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">

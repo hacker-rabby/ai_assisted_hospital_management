@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { FileText, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  Droplet,
+  FileText,
+  Pencil,
+  Pill,
+  Plus,
+  Search,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/PageHeader'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -39,6 +50,8 @@ import type {
   PrescriptionResponse,
 } from '@/types/hospital'
 
+type GenderFilter = 'ALL' | Gender
+
 export function PatientsPage() {
   const { user } = useAuth()
   const canEdit = user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST'
@@ -48,6 +61,7 @@ export function PatientsPage() {
   const [patients, setPatients] = useState<PatientResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
+  const [genderFilter, setGenderFilter] = useState<GenderFilter>('ALL')
 
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<PatientResponse | null>(null)
@@ -82,15 +96,25 @@ export function PatientsPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return patients
-    return patients.filter(
-      (p) =>
-        p.fullName.toLowerCase().includes(q) ||
-        p.email.toLowerCase().includes(q) ||
-        (p.phone ?? '').toLowerCase().includes(q) ||
-        (p.bloodGroup ?? '').toLowerCase().includes(q)
-    )
-  }, [patients, query])
+    return patients
+      .filter((p) => (genderFilter === 'ALL' ? true : p.gender === genderFilter))
+      .filter((p) => {
+        if (!q) return true
+        return (
+          p.fullName.toLowerCase().includes(q) ||
+          p.email.toLowerCase().includes(q) ||
+          (p.phone ?? '').toLowerCase().includes(q) ||
+          (p.bloodGroup ?? '').toLowerCase().includes(q)
+        )
+      })
+  }, [genderFilter, patients, query])
+
+  const stats = useMemo(() => {
+    const bloodTypes = new Set(patients.map((p) => p.bloodGroup).filter(Boolean)).size
+    const withPhone = patients.filter((p) => Boolean(p.phone)).length
+    const completeness = patients.length > 0 ? Math.round((withPhone / patients.length) * 100) : 100
+    return { bloodTypes, withPhone, completeness }
+  }, [patients])
 
   function openCreate() {
     setEditing(null)
@@ -172,44 +196,137 @@ export function PatientsPage() {
   }
 
   return (
-    <div className="space-y-5">
-      <PageHeader
+    <div className="space-y-5 pb-6">
+      <PageHero
+        pillLabel="Patient Registry · Active"
         title="Patients"
-        subtitle="Demographics, contact details, blood groups, and clinical chart history."
+        subtitle="Demographics, contact records, blood groups, and authorized clinical charts."
         actions={
-          canEdit ? (
-            <Button size="sm" onClick={openCreate}>
-              <Plus className="size-4" />
-              <span>Register patient profile</span>
-            </Button>
-          ) : null
+          <>
+            {canViewChart && (
+              <>
+                <Link
+                  to="/records"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <FileText className="size-3.5" />
+                  <span>Medical Records</span>
+                </Link>
+                <Link
+                  to="/prescriptions"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                >
+                  <Pill className="size-3.5" />
+                  <span>Prescriptions</span>
+                </Link>
+              </>
+            )}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
+              >
+                <span>Register Patient</span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                  <Plus className="size-3.5" />
+                </span>
+              </button>
+            )}
+          </>
         }
+        kpis={[
+          {
+            label: 'Total Registered',
+            value: patients.length,
+            unit: 'profiles',
+            badge: 'Live registry',
+            badgeTone: 'positive',
+            icon: <Users className="size-3.5" />,
+            spark: [4, 5, 6, 5, 7, 8, 9, 10],
+          },
+          {
+            label: 'Filtered View',
+            value: filtered.length,
+            unit: 'matching',
+            badge: genderFilter === 'ALL' ? 'All genders' : formatGenderLabel(genderFilter),
+            badgeTone: 'neutral',
+            icon: <UserCheck className="size-3.5" />,
+            spark: [3, 4, 4, 6, 5, 7, 8, 8],
+          },
+          {
+            label: 'Blood Groups',
+            value: stats.bloodTypes,
+            unit: 'types recorded',
+            badge: 'Verified',
+            badgeTone: 'positive',
+            icon: <Droplet className="size-3.5" />,
+            spark: [2, 3, 3, 4, 4, 5, 5, 6],
+          },
+          {
+            label: 'Contact Coverage',
+            value: `${stats.completeness}%`,
+            unit: `${stats.withPhone} with phone`,
+            badge: 'Demographics',
+            badgeTone: 'neutral',
+            icon: <FileText className="size-3.5" />,
+            spark: [6, 7, 7, 8, 8, 9, 9, 10],
+          },
+        ]}
       />
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search name, email, phone, blood group..."
-            className="bg-card pl-8"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {filtered.length} patient{filtered.length === 1 ? '' : 's'}
-        </span>
-      </div>
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-xs">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
+              <Users className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Patient Directory</h2>
+              <p className="text-xs text-muted-foreground">
+                {filtered.length} registered patient{filtered.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
 
-      <div className="rounded-lg border border-border bg-card">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex rounded-full bg-muted p-0.5 text-xs">
+              {(['ALL', 'FEMALE', 'MALE', 'OTHER'] as GenderFilter[]).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGenderFilter(g)}
+                  className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                    genderFilter === g
+                      ? 'bg-[#0f2a2e] text-white'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {g === 'ALL' ? 'All' : formatGenderLabel(g)}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                placeholder="Search name, email, blood..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8 w-full rounded-full border border-border bg-muted/40 pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
         {loading ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             Loading patients...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No patient profiles found.
+          <div className="py-12 text-center text-sm text-muted-foreground">
+            No patient profiles match the current filters.
           </div>
         ) : (
           <Table>
@@ -218,73 +335,95 @@ export function PatientsPage() {
                 <TableHead>ID</TableHead>
                 <TableHead>Patient</TableHead>
                 <TableHead>Gender</TableHead>
-                <TableHead>DOB</TableHead>
-                <TableHead>Blood</TableHead>
+                <TableHead>Date of Birth</TableHead>
+                <TableHead>Blood Group</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((pt) => (
-                <TableRow key={pt.id}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    #{pt.id}
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{pt.fullName}</div>
-                    <div className="text-xs text-muted-foreground">{pt.email}</div>
-                  </TableCell>
-                  <TableCell>{formatGenderLabel(pt.gender)}</TableCell>
-                  <TableCell className="font-mono text-xs tabular-nums">
-                    {formatDateOnly(pt.dateOfBirth)}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">
-                    {pt.bloodGroup || '—'}
-                  </TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {pt.phone || '—'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      {canViewChart && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          onClick={() => openChart(pt)}
-                        >
-                          <FileText className="size-3" />
-                          Chart
-                        </Button>
+              {filtered.map((pt) => {
+                const initials = pt.fullName
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()
+                return (
+                  <TableRow key={pt.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      #{pt.id}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-primary">
+                          {initials}
+                        </span>
+                        <div>
+                          <div className="font-medium text-foreground">{pt.fullName}</div>
+                          <div className="text-xs text-muted-foreground">{pt.email}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatGenderLabel(pt.gender)}</TableCell>
+                    <TableCell className="font-mono text-xs tabular-nums">
+                      {formatDateOnly(pt.dateOfBirth)}
+                    </TableCell>
+                    <TableCell>
+                      {pt.bloodGroup ? (
+                        <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-medium text-rose-700">
+                          {pt.bloodGroup}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
-                      {canEdit && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Edit ${pt.fullName}`}
-                          onClick={() => openEdit(pt)}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                      )}
-                      {canDelete && (
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          className="text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete ${pt.fullName}`}
-                          onClick={() => handleDelete(pt)}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {pt.phone || '—'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1.5">
+                        {canViewChart && (
+                          <button
+                            type="button"
+                            onClick={() => openChart(pt)}
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                          >
+                            <FileText className="size-3" />
+                            Chart
+                          </button>
+                        )}
+                        {canEdit && (
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full"
+                            aria-label={`Edit ${pt.fullName}`}
+                            onClick={() => openEdit(pt)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete ${pt.fullName}`}
+                            onClick={() => handleDelete(pt)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         )}
-      </div>
+      </section>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
@@ -422,7 +561,7 @@ export function PatientsPage() {
                   chartRecords.map((rec) => (
                     <div
                       key={rec.id}
-                      className="rounded-lg border border-border bg-muted/40 p-3 text-sm"
+                      className="rounded-2xl border border-border bg-muted/40 p-3.5 text-sm"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-foreground">{rec.diagnosis}</span>
@@ -452,7 +591,7 @@ export function PatientsPage() {
                   chartPrescriptions.map((rx) => (
                     <div
                       key={rx.id}
-                      className="rounded-lg border border-border bg-muted/40 p-3 text-sm"
+                      className="rounded-2xl border border-border bg-muted/40 p-3.5 text-sm"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium">Prescription #{rx.id}</span>

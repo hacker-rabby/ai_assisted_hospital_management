@@ -101,8 +101,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
   const [searchText, setSearchText] = useState('')
 
-  const isOverview = location.pathname === '/'
-
   useEffect(() => {
     if (isPreview) return
     let mounted = true
@@ -160,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className={isOverview ? 'hospital-hero-bg pb-6' : 'bg-[#0e343a]'}>
+      <div className="hospital-hero-bg pb-10">
         <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
           <div className="flex items-center gap-3">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -205,7 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )
                   })}
                   <div className="my-3 border-t border-white/15 pt-3 text-[11px] uppercase tracking-wider text-white/50">
-                    Clinical & Operations
+                    Clinical &amp; Operations
                   </div>
                   {secondaryItems.map((item) => {
                     const Icon = item.icon
@@ -293,7 +291,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
-                  <span>Ward Alerts & Status</span>
+                  <span>Ward Alerts &amp; Status</span>
                   <span className="flex items-center gap-1 font-normal text-muted-foreground">
                     <Activity className="size-3 text-primary" />
                     {isPreview
@@ -375,42 +373,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        {!isOverview && (
-          <div className="border-t border-white/10 bg-[#0b2a2f]">
-            <div className="mx-auto flex max-w-[1320px] items-center gap-1 overflow-x-auto px-4 py-2 lg:px-8">
-              {secondaryItems.map((item) => {
-                const Icon = item.icon
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-white/20 text-white'
-                          : 'text-white/65 hover:bg-white/10 hover:text-white'
-                      }`
-                    }
-                  >
-                    <Icon className="size-3.5" />
-                    <span>{item.label}</span>
-                  </NavLink>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {isOverview && (
-          <div className="mx-auto max-w-[1320px] px-4 pt-3 lg:px-8">{children}</div>
-        )}
-      </div>
-
-      {!isOverview && (
-        <main className="mx-auto w-full max-w-[1320px] px-4 py-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1320px] px-4 pt-3 lg:px-8">
           {children}
         </main>
-      )}
+      </div>
     </div>
   )
 }
