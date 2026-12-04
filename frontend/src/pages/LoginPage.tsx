@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Activity, ClipboardList } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Activity, ArrowLeft, ClipboardList } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -96,12 +97,16 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-[400px] space-y-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            className="flex items-center gap-2 text-foreground hover:opacity-80"
+          >
+            <ArrowLeft className="size-4 text-muted-foreground" />
             <ClipboardList className="size-5 text-primary" />
             <span className="text-base font-semibold tracking-tight text-foreground">
               Wardline HMS
             </span>
-          </div>
+          </Link>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Activity
               className={`size-3.5 ${

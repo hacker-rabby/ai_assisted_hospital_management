@@ -42,11 +42,11 @@ interface PrimaryNavItem {
 
 const PRIMARY_NAV: PrimaryNavItem[] = [
   {
-    to: '/',
+    to: '/overview',
     label: 'Overview',
     icon: Home,
     roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT'],
-    matchPrefixes: ['/'],
+    matchPrefixes: ['/overview'],
   },
   {
     to: '/patients',
@@ -123,8 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const secondaryItems = SECONDARY_LINKS.filter((item) => item.roles.includes(user.role))
 
   function isItemActive(item: PrimaryNavItem): boolean {
-    if (item.to === '/') return location.pathname === '/'
-    return item.matchPrefixes.some((p) => p !== '/' && location.pathname.startsWith(p))
+    if (item.to === '/overview') return location.pathname === '/overview'
+    return item.matchPrefixes.some((p) => p !== '/overview' && location.pathname.startsWith(p))
   }
 
   function handleGlobalSearch(e: FormEvent) {
@@ -227,7 +227,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </SheetContent>
             </Sheet>
 
-            <NavLink to="/" className="flex items-center gap-2.5 text-white">
+            <NavLink to="/overview" className="flex items-center gap-2.5 text-white">
               <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
                 <Plus className="size-4 stroke-[2.6]" />
               </div>
@@ -302,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/')}>
+                <DropdownMenuItem onClick={() => navigate('/overview')}>
                   <span className="text-xs">2 critical patients flagged for ICU bed assignment</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate('/prescriptions')}>
@@ -364,6 +364,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </>
                 )}
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/')}>
+                  <Home className="size-4" />
+                  <span>AegisMed Homepage</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={signOut} className="text-destructive">
                   <LogOut className="size-4" />
                   <span>{isPreview ? 'Exit preview' : 'Sign out'}</span>

@@ -96,6 +96,14 @@
     linear-gradient(155deg, #10353b 0%, #173647 52%, #292440 100%);
 }
 
+.font-jakarta {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.aegis-radial-bg {
+  background: radial-gradient(circle at 52% 48%, #071630 0%, #040d1e 50%, #020612 100%);
+}
+
 @media print {
   header,
   .no-print {
