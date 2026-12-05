@@ -8,6 +8,7 @@ import {
   FileText,
   Home,
   LogOut,
+  LayoutDashboard,
   Menu,
   Pill,
   Plus,
@@ -17,16 +18,11 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import Logout from '@/pages/Logout'
+
 import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
@@ -97,21 +93,100 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, isPreview, enterPreview, signOut } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { user } = useAuth()
+
+  if (!user) return null
+
+  const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role))
+
+  return (
+    <div className="flex h-full flex-col bg-sidebar">
+      {/* Sidebar Header */}
+      <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
+        <ClipboardList className="size-4 text-primary" />
+
+        <span className="text-sm font-semibold tracking-tight text-foreground">
+          Wardline HMS
+        </span>
+      </div>
+
+      {/* Navigation Links */}
+      <nav
+        className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
+        aria-label="Primary"
+      >
+        {items.map((item) => {
+          const Icon = item.icon
+
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                [
+                  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
+                  isActive
+                    ? 'bg-sidebar-accent text-foreground'
+                    : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground',
+                ].join(' ')
+              }
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </NavLink>
+          )
+        })}
+      </nav>
+
+      {/* Sidebar Footer: User Info + Logout */}
+      <div className="border-t border-sidebar-border px-3 py-3">
+        {/* User Information */}
+        <div className="mb-3 px-1">
+          <div className="truncate text-xs font-medium text-foreground">
+            {user.email}
+          </div>
+
+          <div className="mt-1 text-xs text-muted-foreground">
+            {formatRoleLabel(user.role)}
+          </div>
+        </div>
+
+        {/* Logout Button */}
+        <Logout />
+      </div>
+    </div>
+  )
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const location = useLocation()
+
   const [mobileOpen, setMobileOpen] = useState(false)
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
   const [searchText, setSearchText] = useState('')
 
+  // Check API health
   useEffect(() => {
     if (isPreview) return
     let mounted = true
+
     healthApi
       .check()
       .then((res) => {
-        if (mounted) setApiHealthy(res.status === 'up')
+        if (mounted) {
+          setApiHealthy(res.status === 'up')
+        }
       })
       .catch(() => {
-        if (mounted) setApiHealthy(false)
+        if (mounted) {
+          setApiHealthy(false)
+        }
       })
+
     return () => {
       mounted = false
     }
@@ -160,7 +235,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       <div className="hospital-hero-bg pb-10">
         <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
+  // Current navigation page
+  const currentItem = NAV_ITEMS.find((item) =>
+    item.to === '/'
+      ? location.pathname === '/'
+      : location.pathname.startsWith(item.to)
+  )
+
+  return (
+    <div className="flex min-h-screen bg-background text-foreground">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-[248px] shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
+        <div className="sticky top-0 h-screen">
+          <SidebarNav />
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Navbar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
           <div className="flex items-center gap-3">
+            {/* Mobile Navigation */}
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger
                 render={
@@ -378,6 +474,59 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-[1320px] px-4 pt-3 lg:px-8">
+
+              <SheetContent side="left" className="w-[248px] p-0">
+                <SidebarNav onNavigate={() => setMobileOpen(false)} />
+              </SheetContent>
+            </Sheet>
+
+            {/* Current Page Title */}
+            <span className="text-sm font-medium text-foreground">
+              {currentItem?.label ?? 'Wardline HMS'}
+            </span>
+          </div>
+
+          {/* Right Side Navbar */}
+          <div className="flex items-center gap-3">
+            {/* API Health Status */}
+            <div
+              className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
+              title={
+                apiHealthy
+                  ? 'Spring Boot API reachable'
+                  : 'Spring Boot API offline'
+              }
+            >
+              <Activity
+                className={`size-3.5 ${
+                  apiHealthy === true
+                    ? 'text-primary'
+                    : apiHealthy === false
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                }`}
+              />
+
+              <span>
+                {apiHealthy === true
+                  ? 'API connected'
+                  : apiHealthy === false
+                    ? 'API offline'
+                    : 'Checking API'}
+              </span>
+            </div>
+
+            {/* User Email */}
+            {user && (
+              <div className="hidden max-w-[200px] truncate rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground sm:block">
+                {user.email}
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8">
           {children}
         </main>
       </div>

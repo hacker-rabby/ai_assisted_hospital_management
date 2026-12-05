@@ -60,7 +60,7 @@ export function DoctorsPage() {
   const [departmentId, setDepartmentId] = useState('')
   const [specialization, setSpecialization] = useState('')
   const [licenseNumber, setLicenseNumber] = useState('')
-  const [consultationFee, setConsultationFee] = useState('100')
+  const [consultationFee, setConsultationFee] = useState('700')
   const [saving, setSaving] = useState(false)
 
   const loadData = useCallback(async () => {
@@ -113,7 +113,7 @@ export function DoctorsPage() {
     setDepartmentId(departments[0] ? String(departments[0].id) : '')
     setSpecialization('')
     setLicenseNumber('')
-    setConsultationFee('100')
+    setConsultationFee('700')
     setOpen(true)
   }
 
@@ -390,7 +390,7 @@ export function DoctorsPage() {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="doc-email">Doctor account email</Label>
+              <Label htmlFor="doc-email">Doctor email account</Label>
               <Input
                 id="doc-email"
                 type="email"
@@ -446,7 +446,7 @@ export function DoctorsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="doc-fee">Consultation fee (USD)</Label>
+              <Label htmlFor="doc-fee">Consultation fee (BDT)</Label>
               <Input
                 id="doc-fee"
                 type="number"

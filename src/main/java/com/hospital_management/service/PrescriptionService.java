@@ -49,11 +49,12 @@ public class PrescriptionService {
     }
 
     // Create prescription
-    public PrescriptionResponse createPrescription(PrescriptionRequest request){
+    public PrescriptionResponse createPrescription(PrescriptionRequest request) {
 
         User currentUser = getCurrentUser();
+
         // Only doctors can issue prescriptions
-        if(currentUser.getRole()!=Role.DOCTOR){
+        if (currentUser.getRole() != Role.DOCTOR) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Only doctors can create prescriptions"
@@ -61,7 +62,9 @@ public class PrescriptionService {
         }
 
         Doctor doctor = entityFinderService.findDoctorByEmail(currentUser.getEmail());
-        Patient patient = entityFinderService.findPatientByEmail(currentUser.getEmail());
+
+        // Find the selected patient using patientId from request
+        Patient patient = entityFinderService.findPatientById(request.getPatientId());
 
         Prescription prescription = new Prescription();
 
@@ -71,33 +74,55 @@ public class PrescriptionService {
         prescription.setNotes(request.getNotes());
 
         // Validate optional appointment
-        if(request.getAppointmentId()!=null){
-            Appointment appointment = entityFinderService.findAppointmentById(request.getAppointmentId());
+        if (request.getAppointmentId() != null) {
 
-            if(!appointment.getPatient().getId().equals(patient.getId()) || !appointment.getDoctor().getId().equals(doctor.getId())){
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Appointment does not belong to this patient and doctor");
+            Appointment appointment = entityFinderService.findAppointmentById(
+                    request.getAppointmentId()
+            );
+
+            if (!appointment.getPatient().getId().equals(patient.getId())
+                    || !appointment.getDoctor().getId().equals(doctor.getId())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Appointment does not belong to this patient and doctor"
+                );
             }
 
-            if(appointment.getStatus()!= AppointmentStatus.COMPLETED){
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Prescription can only be linked to a completed appointment");
+            if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Prescription can only be linked to a completed appointment"
+                );
             }
 
             prescription.setAppointment(appointment);
         }
 
-        // Validate Optional Medical Record
-        if(request.getMedicalRecordId()!=null){
-            MedicalRecord medicalRecord = entityFinderService.findMedicalRecordById(request.getMedicalRecordId());
+        // Validate optional Medical Record
+        if (request.getMedicalRecordId() != null) {
 
-           if(!medicalRecord.getPatient().getId().equals(patient.getId()) || !medicalRecord.getDoctor().getId().equals(doctor.getId())){
-               throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Medical record does not belong to this patient and doctor");
-           }
-           prescription.setMedicalRecord(medicalRecord);
+            MedicalRecord medicalRecord = entityFinderService.findMedicalRecordById(
+                    request.getMedicalRecordId()
+            );
+
+            if (!medicalRecord.getPatient().getId().equals(patient.getId())
+                    || !medicalRecord.getDoctor().getId().equals(doctor.getId())) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Medical record does not belong to this patient and doctor"
+                );
+            }
+
+            prescription.setMedicalRecord(medicalRecord);
         }
 
         // Add medicines
-        addPrescriptionItems(prescription,request.getItems());
+        addPrescriptionItems(prescription, request.getItems());
+
         Prescription savedPrescription = prescriptionRepository.save(prescription);
+
         return convertToResponse(savedPrescription);
     }
 

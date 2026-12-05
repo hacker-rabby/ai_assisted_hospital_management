@@ -3,6 +3,11 @@
   "rewrites": [
     {
       "source": "/((?!api/).*)",
+
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
