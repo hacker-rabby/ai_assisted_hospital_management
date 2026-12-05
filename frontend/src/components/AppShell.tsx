@@ -8,7 +8,6 @@ import {
   FileText,
   Home,
   LogOut,
-  LayoutDashboard,
   Menu,
   Pill,
   Plus,
@@ -19,24 +18,30 @@ import {
   Users,
 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
-import Logout from '@/pages/Logout'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
 import type { Role } from '@/types/hospital'
 
-interface PrimaryNavItem {
+interface NavItem {
   to: string
   label: string
   icon: typeof Home
   roles: Role[]
-  matchPrefixes: string[]
+  matchPrefixes?: string[]
 }
 
-const PRIMARY_NAV: PrimaryNavItem[] = [
+const PRIMARY_NAV: NavItem[] = [
   {
     to: '/overview',
     label: 'Overview',
@@ -74,104 +79,63 @@ const PRIMARY_NAV: PrimaryNavItem[] = [
   },
 ]
 
-const SECONDARY_LINKS: Array<{
-  to: string
-  label: string
-  icon: typeof FileText
-  roles: Role[]
-}> = [
-  { to: '/records', label: 'Medical Records', icon: FileText, roles: ['ADMIN', 'DOCTOR', 'PATIENT'] },
-  { to: '/prescriptions', label: 'Prescriptions', icon: Pill, roles: ['ADMIN', 'DOCTOR', 'PATIENT'] },
-  { to: '/billing', label: 'Billing', icon: Receipt, roles: ['ADMIN', 'RECEPTIONIST', 'PATIENT'] },
-  { to: '/assistant', label: 'Clinical Assistant', icon: Sparkles, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT'] },
-  { to: '/users', label: 'Staff & Access', icon: ShieldCheck, roles: ['ADMIN'] },
+const SECONDARY_LINKS: NavItem[] = [
+  {
+    to: '/records',
+    label: 'Medical Records',
+    icon: FileText,
+    roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
+  },
+  {
+    to: '/prescriptions',
+    label: 'Prescriptions',
+    icon: Pill,
+    roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
+  },
+  {
+    to: '/billing',
+    label: 'Billing',
+    icon: Receipt,
+    roles: ['ADMIN', 'RECEPTIONIST', 'PATIENT'],
+  },
+  {
+    to: '/assistant',
+    label: 'Clinical Assistant',
+    icon: Sparkles,
+    roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT'],
+  },
+  {
+    to: '/users',
+    label: 'Staff & Access',
+    icon: ShieldCheck,
+    roles: ['ADMIN'],
+  },
 ]
 
-const ALL_ROLES: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT']
+const ALL_ROLES: Role[] = [
+  'ADMIN',
+  'DOCTOR',
+  'RECEPTIONIST',
+  'PATIENT',
+]
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, isPreview, enterPreview, signOut } = useAuth()
+
   const location = useLocation()
   const navigate = useNavigate()
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth()
-
-  if (!user) return null
-
-  const items = NAV_ITEMS.filter((item) => item.roles.includes(user.role))
-
-  return (
-    <div className="flex h-full flex-col bg-sidebar">
-      {/* Sidebar Header */}
-      <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-4">
-        <ClipboardList className="size-4 text-primary" />
-
-        <span className="text-sm font-semibold tracking-tight text-foreground">
-          Wardline HMS
-        </span>
-      </div>
-
-      {/* Navigation Links */}
-      <nav
-        className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
-        aria-label="Primary"
-      >
-        {items.map((item) => {
-          const Icon = item.icon
-
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                [
-                  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150',
-                  isActive
-                    ? 'bg-sidebar-accent text-foreground'
-                    : 'text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground',
-                ].join(' ')
-              }
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          )
-        })}
-      </nav>
-
-      {/* Sidebar Footer: User Info + Logout */}
-      <div className="border-t border-sidebar-border px-3 py-3">
-        {/* User Information */}
-        <div className="mb-3 px-1">
-          <div className="truncate text-xs font-medium text-foreground">
-            {user.email}
-          </div>
-
-          <div className="mt-1 text-xs text-muted-foreground">
-            {formatRoleLabel(user.role)}
-          </div>
-        </div>
-
-        {/* Logout Button */}
-        <Logout />
-      </div>
-    </div>
-  )
-}
-
-export function AppShell({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
-  const location = useLocation()
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [apiHealthy, setApiHealthy] = useState<boolean | null>(null)
   const [searchText, setSearchText] = useState('')
 
-  // Check API health
+  // Check backend API health
   useEffect(() => {
-    if (isPreview) return
+    if (isPreview) {
+      setApiHealthy(null)
+      return
+    }
+
     let mounted = true
 
     healthApi
@@ -194,35 +158,76 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!user) return null
 
-  const primaryItems = PRIMARY_NAV.filter((item) => item.roles.includes(user.role))
-  const secondaryItems = SECONDARY_LINKS.filter((item) => item.roles.includes(user.role))
+  const primaryItems = PRIMARY_NAV.filter((item) =>
+    item.roles.includes(user.role),
+  )
 
-  function isItemActive(item: PrimaryNavItem): boolean {
-    if (item.to === '/overview') return location.pathname === '/overview'
-    return item.matchPrefixes.some((p) => p !== '/overview' && location.pathname.startsWith(p))
+  const secondaryItems = SECONDARY_LINKS.filter((item) =>
+    item.roles.includes(user.role),
+  )
+
+  function isItemActive(item: NavItem): boolean {
+    if (item.to === '/overview') {
+      return location.pathname === '/overview'
+    }
+
+    return (item.matchPrefixes ?? [item.to]).some((prefix) =>
+      location.pathname.startsWith(prefix),
+    )
   }
 
-  function handleGlobalSearch(e: FormEvent) {
-    e.preventDefault()
-    const q = searchText.trim().toLowerCase()
-    if (!q) return
-    if (q.includes('rx') || q.includes('presc') || q.includes('med')) {
+  const currentItem = [...primaryItems, ...secondaryItems].find(
+    isItemActive,
+  )
+
+  // Global search
+  function handleGlobalSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const query = searchText.trim().toLowerCase()
+
+    if (!query) return
+
+    if (
+      query.includes('rx') ||
+      query.includes('presc') ||
+      query.includes('med')
+    ) {
       navigate('/prescriptions')
-    } else if (q.includes('record') || q.includes('diag')) {
+    } else if (
+      query.includes('record') ||
+      query.includes('diag')
+    ) {
       navigate('/records')
-    } else if (q.includes('doc') || q.includes('staff')) {
+    } else if (
+      query.includes('doc') ||
+      query.includes('staff')
+    ) {
       navigate('/doctors')
-    } else if (q.includes('dept') || q.includes('ward') || q.includes('room')) {
+    } else if (
+      query.includes('dept') ||
+      query.includes('ward') ||
+      query.includes('room')
+    ) {
       navigate('/departments')
-    } else if (q.includes('bill') || q.includes('inv')) {
+    } else if (
+      query.includes('bill') ||
+      query.includes('inv')
+    ) {
       navigate('/billing')
-    } else if (q.includes('sched') || q.includes('appt')) {
+    } else if (
+      query.includes('sched') ||
+      query.includes('appt')
+    ) {
       navigate('/appointments')
-    } else if (user && ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(user.role)) {
+    } else if (
+      ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(user.role)
+    ) {
       navigate('/patients')
     } else {
       navigate('/assistant')
     }
+
     setSearchText('')
   }
 
@@ -233,64 +238,65 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="hospital-hero-bg pb-10">
-        <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
-  // Current navigation page
-  const currentItem = NAV_ITEMS.find((item) =>
-    item.to === '/'
-      ? location.pathname === '/'
-      : location.pathname.startsWith(item.to)
-  )
 
-  return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-[248px] shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
-        <div className="sticky top-0 h-screen">
-          <SidebarNav />
-        </div>
-      </aside>
+      {/* Header */}
+      <div className="hospital-hero-bg">
+        <header className="mx-auto flex min-h-16 max-w-[1320px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Navbar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:px-6">
+          {/* Logo and Mobile Navigation */}
           <div className="flex items-center gap-3">
-            {/* Mobile Navigation */}
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+
+            <Sheet
+              open={mobileOpen}
+              onOpenChange={setMobileOpen}
+            >
               <SheetTrigger
                 render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-white hover:bg-white/10 lg:hidden"
+                  <button
+                    type="button"
                     aria-label="Open navigation"
-                  />
+                    className="flex size-9 items-center justify-center rounded-md text-white hover:bg-white/10 lg:hidden"
+                  >
+                    <Menu className="size-4" />
+                  </button>
                 }
+              />
+
+              <SheetContent
+                side="left"
+                className="w-[280px] bg-[#0e343a] p-4 text-white"
               >
-                <Menu className="size-4" />
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[260px] bg-[#0e343a] p-4 text-white">
                 <div className="mb-5 flex items-center gap-2.5">
                   <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
                     <Plus className="size-4 stroke-[2.5]" />
                   </div>
+
                   <div>
-                    <div className="text-sm font-semibold leading-tight">Wardline</div>
-                    <div className="text-[9px] tracking-widest text-white/65">HOSPITAL OS</div>
+                    <div className="text-sm font-semibold leading-tight">
+                      Wardline
+                    </div>
+
+                    <div className="text-[9px] tracking-widest text-white/65">
+                      HOSPITAL OS
+                    </div>
                   </div>
                 </div>
-                <nav className="space-y-1">
+
+                <nav className="space-y-1" aria-label="Mobile navigation">
+
                   {primaryItems.map((item) => {
                     const Icon = item.icon
                     const active = isItemActive(item)
+
                     return (
                       <NavLink
                         key={item.to}
                         to={item.to}
                         onClick={() => setMobileOpen(false)}
                         className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
-                          active ? 'bg-white text-[#0f2a2e] font-medium' : 'text-white/80 hover:bg-white/10'
+                          active
+                            ? 'bg-white font-medium text-[#0f2a2e]'
+                            : 'text-white/80 hover:bg-white/10'
                         }`}
                       >
                         <Icon className="size-4" />
@@ -298,11 +304,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     )
                   })}
+
                   <div className="my-3 border-t border-white/15 pt-3 text-[11px] uppercase tracking-wider text-white/50">
                     Clinical &amp; Operations
                   </div>
+
                   {secondaryItems.map((item) => {
                     const Icon = item.icon
+
                     return (
                       <NavLink
                         key={item.to}
@@ -310,7 +319,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                         onClick={() => setMobileOpen(false)}
                         className={({ isActive }) =>
                           `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
-                            isActive ? 'bg-white/20 text-white font-medium' : 'text-white/75 hover:bg-white/10'
+                            isActive
+                              ? 'bg-white/20 font-medium text-white'
+                              : 'text-white/75 hover:bg-white/10'
                           }`
                         }
                       >
@@ -319,16 +330,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     )
                   })}
+
                 </nav>
               </SheetContent>
             </Sheet>
 
-            <NavLink to="/overview" className="flex items-center gap-2.5 text-white">
+            {/* Brand */}
+            <NavLink
+              to="/overview"
+              className="flex items-center gap-2.5 text-white"
+            >
               <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
                 <Plus className="size-4 stroke-[2.6]" />
               </div>
+
               <div className="leading-none">
-                <div className="text-sm font-semibold tracking-tight">Wardline</div>
+                <div className="text-sm font-semibold tracking-tight">
+                  Wardline
+                </div>
+
                 <div className="mt-0.5 text-[9px] tracking-[0.14em] text-white/65">
                   HOSPITAL OS
                 </div>
@@ -336,13 +356,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavLink>
           </div>
 
+          {/* Desktop Navigation */}
           <nav
             className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur-sm lg:flex"
-            aria-label="Primary"
+            aria-label="Primary navigation"
           >
             {primaryItems.map((item) => {
               const Icon = item.icon
               const active = isItemActive(item)
+
               return (
                 <NavLink
                   key={item.to}
@@ -360,18 +382,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
+          {/* Header Actions */}
           <div className="flex items-center gap-2">
-            <form onSubmit={handleGlobalSearch} className="relative hidden md:block">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/60" />
+
+            {/* Search */}
+            <form
+              onSubmit={handleGlobalSearch}
+              className="relative hidden md:block"
+            >
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-white/60" />
+
               <input
                 type="search"
                 value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
+                onChange={(event) =>
+                  setSearchText(event.target.value)
+                }
                 placeholder="Search patients, staff, rooms..."
+                aria-label="Search hospital modules"
                 className="h-8 w-52 rounded-full border border-white/15 bg-white/10 pr-3 pl-8 text-xs text-white placeholder:text-white/60 focus:border-white/35 focus:outline-none lg:w-60"
               />
             </form>
 
+            {/* Notifications */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -379,34 +412,51 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     aria-label="Clinical alerts and status"
                     className="relative flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20"
-                  />
+                  >
+                    <Bell className="size-4" />
+                    <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-rose-400" />
+                  </button>
                 }
-              >
-                <Bell className="size-4" />
-                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-400" />
-              </DropdownMenuTrigger>
+              />
+
               <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
                   <span>Ward Alerts &amp; Status</span>
+
                   <span className="flex items-center gap-1 font-normal text-muted-foreground">
                     <Activity className="size-3 text-primary" />
+
                     {isPreview
                       ? 'Preview'
                       : apiHealthy
                         ? 'API Online'
-                        : 'API Offline'}
+                        : apiHealthy === false
+                          ? 'API Offline'
+                          : 'Checking API'}
                   </span>
                 </DropdownMenuLabel>
+
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/overview')}>
-                  <span className="text-xs">2 critical patients flagged for ICU bed assignment</span>
+
+                <DropdownMenuItem
+                  onClick={() => navigate('/overview')}
+                >
+                  <span className="text-xs">
+                    2 critical patients flagged for ICU bed assignment
+                  </span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/prescriptions')}>
-                  <span className="text-xs">3 critical medications running low</span>
+
+                <DropdownMenuItem
+                  onClick={() => navigate('/prescriptions')}
+                >
+                  <span className="text-xs">
+                    3 critical medications running low
+                  </span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
+            {/* User Menu */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -414,81 +464,106 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     aria-label="User menu"
                     className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/20 text-xs font-semibold text-white hover:bg-white/30"
-                  />
+                  >
+                    {initials}
+                  </button>
                 }
-              >
-                {initials}
-              </DropdownMenuTrigger>
+              />
+
               <DropdownMenuContent align="end" className="w-60">
+
                 <DropdownMenuLabel className="font-normal">
                   <div className="truncate text-xs font-medium text-foreground">
                     {user.email}
                   </div>
+
                   <div className="text-xs text-muted-foreground">
                     {formatRoleLabel(user.role)}
                     {isPreview ? ' · Preview mode' : ''}
                   </div>
                 </DropdownMenuLabel>
+
                 <DropdownMenuSeparator />
+
                 <DropdownMenuLabel className="text-[11px] text-muted-foreground">
                   Clinical Modules
                 </DropdownMenuLabel>
+
                 {secondaryItems.map((item) => {
                   const Icon = item.icon
+
                   return (
-                    <DropdownMenuItem key={item.to} onClick={() => navigate(item.to)}>
+                    <DropdownMenuItem
+                      key={item.to}
+                      onClick={() => navigate(item.to)}
+                    >
                       <Icon className="size-3.5" />
                       <span>{item.label}</span>
                     </DropdownMenuItem>
                   )
                 })}
+
                 {isPreview && (
                   <>
                     <DropdownMenuSeparator />
+
                     <DropdownMenuLabel className="text-[11px] text-muted-foreground">
                       Switch preview role
                     </DropdownMenuLabel>
-                    {ALL_ROLES.map((r) => (
+
+                    {ALL_ROLES.map((role) => (
                       <DropdownMenuItem
-                        key={r}
-                        onClick={() => enterPreview(r)}
-                        className={r === user.role ? 'font-medium text-primary' : ''}
+                        key={role}
+                        onClick={() => enterPreview(role)}
+                        className={
+                          role === user.role
+                            ? 'font-medium text-primary'
+                            : ''
+                        }
                       >
-                        <span>{formatRoleLabel(r)}</span>
+                        <span>{formatRoleLabel(role)}</span>
                       </DropdownMenuItem>
                     ))}
                   </>
                 )}
+
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem onClick={() => navigate('/')}>
                   <Home className="size-4" />
                   <span>AegisMed Homepage</span>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={signOut} className="text-destructive">
+
+                <DropdownMenuItem
+                  onClick={signOut}
+                  className="text-destructive"
+                >
                   <LogOut className="size-4" />
-                  <span>{isPreview ? 'Exit preview' : 'Sign out'}</span>
+                  <span>
+                    {isPreview ? 'Exit preview' : 'Sign out'}
+                  </span>
                 </DropdownMenuItem>
+
               </DropdownMenuContent>
             </DropdownMenu>
+
           </div>
         </header>
+      </div>
 
-        <main className="mx-auto w-full max-w-[1320px] px-4 pt-3 lg:px-8">
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-[1320px] px-4 py-6 lg:px-8">
 
-              <SheetContent side="left" className="w-[248px] p-0">
-                <SidebarNav onNavigate={() => setMobileOpen(false)} />
-              </SheetContent>
-            </Sheet>
+        {/* Page Heading */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 
-            {/* Current Page Title */}
-            <span className="text-sm font-medium text-foreground">
-              {currentItem?.label ?? 'Wardline HMS'}
-            </span>
-          </div>
+          <span className="text-sm font-medium text-foreground">
+            {currentItem?.label ?? 'Wardline HMS'}
+          </span>
 
-          {/* Right Side Navbar */}
+          {/* API Status and User Email */}
           <div className="flex items-center gap-3">
-            {/* API Health Status */}
+
             <div
               className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
               title={
@@ -508,28 +583,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               />
 
               <span>
-                {apiHealthy === true
-                  ? 'API connected'
-                  : apiHealthy === false
-                    ? 'API offline'
-                    : 'Checking API'}
+                {isPreview
+                  ? 'Preview mode'
+                  : apiHealthy === true
+                    ? 'API connected'
+                    : apiHealthy === false
+                      ? 'API offline'
+                      : 'Checking API'}
               </span>
             </div>
 
-            {/* User Email */}
-            {user && (
-              <div className="hidden max-w-[200px] truncate rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground sm:block">
-                {user.email}
-              </div>
-            )}
-          </div>
-        </header>
+            <div className="hidden max-w-[200px] truncate rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground sm:block">
+              {user.email}
+            </div>
 
-        {/* Page Content */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8">
-          {children}
-        </main>
-      </div>
+          </div>
+        </div>
+
+        {/* Routed Page */}
+        {children}
+
+      </main>
     </div>
   )
 }
