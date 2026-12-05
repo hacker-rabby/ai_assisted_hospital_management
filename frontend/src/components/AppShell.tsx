@@ -253,8 +253,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+
       {/* Main Header */}
-      <div className="hospital-hero-bg pb-10">
+      <div className="bg-[#123B45]">
+
         <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
 
           {/* Left: Logo and Mobile Navigation */}
@@ -269,7 +271,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="Open navigation"
-                    className="flex size-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 lg:hidden"
+                    className="flex size-9 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white/15 lg:hidden"
                   />
                 }
               >
@@ -281,6 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className="w-[280px] border-none bg-[#0e343a] p-4 text-white"
               >
                 <div className="mb-6 flex items-center gap-2.5">
+
                   <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
                     <Plus className="size-4 stroke-[2.5]" />
                   </div>
@@ -289,6 +292,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div className="text-sm font-semibold">
                       Wardline
                     </div>
+
                     <div className="text-[9px] tracking-widest text-white/65">
                       HOSPITAL OS
                     </div>
@@ -297,6 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 {/* Primary Navigation */}
                 <nav className="space-y-1">
+
                   {primaryItems.map((item) => {
                     const Icon = item.icon
                     const active = isItemActive(item)
@@ -306,10 +311,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                         key={item.to}
                         to={item.to}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
+                        className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                           active
-                            ? 'bg-white font-medium text-[#0f2a2e]'
-                            : 'text-white/80 hover:bg-white/10'
+                            ? 'bg-white font-semibold text-[#123B45]'
+                            : 'text-white/85 hover:bg-white/15 hover:text-white'
                         }`}
                       >
                         <Icon className="size-4" />
@@ -318,7 +323,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )
                   })}
 
-                  <div className="my-3 border-t border-white/15 pt-3 text-[11px] uppercase tracking-wider text-white/50">
+                  <div className="my-3 border-t border-white/20 pt-3 text-[11px] uppercase tracking-wider text-white/60">
                     Clinical &amp; Operations
                   </div>
 
@@ -332,10 +337,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                         to={item.to}
                         onClick={() => setMobileOpen(false)}
                         className={({ isActive }) =>
-                          `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
+                          `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                             isActive
-                              ? 'bg-white/20 font-medium text-white'
-                              : 'text-white/75 hover:bg-white/10'
+                              ? 'bg-white font-semibold text-[#123B45]'
+                              : 'text-white/85 hover:bg-white/15 hover:text-white'
                           }`
                         }
                       >
@@ -344,6 +349,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     )
                   })}
+
                 </nav>
               </SheetContent>
             </Sheet>
@@ -353,7 +359,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               to="/overview"
               className="flex items-center gap-2.5 text-white"
             >
-              <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
+              <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#123B45]">
                 <Plus className="size-4 stroke-[2.6]" />
               </div>
 
@@ -361,7 +367,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="text-sm font-semibold tracking-tight">
                   Wardline
                 </div>
-                <div className="mt-0.5 text-[9px] tracking-[0.14em] text-white/65">
+
+                <div className="mt-0.5 text-[9px] tracking-[0.14em] text-white/70">
                   HOSPITAL OS
                 </div>
               </div>
@@ -370,7 +377,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Desktop Primary Navigation */}
           <nav
-            className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur-sm lg:flex"
+            className="hidden items-center gap-1 rounded-xl border border-white/20 bg-[#0D3038] p-1.5 shadow-md lg:flex"
             aria-label="Primary"
           >
             {primaryItems.map((item) => {
@@ -381,10 +388,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-200 ${
                     active
-                      ? 'bg-white text-[#0f2a2e] shadow-xs'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
+                      ? 'bg-white text-[#123B45] shadow-sm'
+                      : 'text-white hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   {active && <Icon className="size-3.5" />}
@@ -402,14 +409,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               onSubmit={handleGlobalSearch}
               className="relative hidden md:block"
             >
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/60" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/75" />
 
               <input
                 type="search"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Search patients, staff, rooms..."
-                className="h-8 w-52 rounded-full border border-white/15 bg-white/10 pr-3 pl-8 text-xs text-white placeholder:text-white/60 focus:border-white/35 focus:outline-none lg:w-60"
+                className="h-9 w-52 rounded-lg border border-white/25 bg-white/10 pr-3 pl-8 text-sm text-white placeholder:text-white/70 transition-colors focus:border-white focus:bg-white/15 focus:outline-none lg:w-60"
               />
             </form>
 
@@ -420,11 +427,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="Clinical alerts and status"
-                    className="relative flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20"
+                    className="relative flex size-9 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
                   />
                 }
               >
                 <Bell className="size-4" />
+
                 <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-400" />
               </DropdownMenuTrigger>
 
@@ -475,7 +483,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="User menu"
-                    className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/20 text-xs font-semibold text-white hover:bg-white/30"
+                    className="flex size-9 items-center justify-center rounded-full border border-white/30 bg-white/20 text-xs font-bold text-white transition-colors hover:bg-white/30"
                   />
                 }
               >
@@ -562,6 +570,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
           </div>
         </header>
       </div>
@@ -604,6 +613,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 lg:px-8">
         {children}
       </main>
+
     </div>
   )
 }
