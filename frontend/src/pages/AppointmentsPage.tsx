@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Plus, Search, Trash2 } from 'lucide-react'
+import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
+  Clock,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { PageHeader } from '@/components/PageHeader'
+import { PageHero } from '@/components/PageHero'
 import { AppointmentStatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +19,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -30,11 +37,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/context/AuthContext'
 import { appointmentsApi, doctorsApi, patientsApi } from '@/lib/api'
-import { formatCurrency, formatDateTime, formatTimeOnly, toLocalDateTimeInputValue } from '@/lib/format'
+import {
+  formatCurrency,
+  formatDateTime,
+  formatTimeOnly,
+  toLocalDateTimeInputValue,
+} from '@/lib/format'
 import type {
   AppointmentResponse,
   AppointmentStatus,
@@ -109,6 +120,15 @@ export function AppointmentsPage() {
       .sort((a, b) => b.appointmentDateTime.localeCompare(a.appointmentDateTime))
   }, [appointments, query, statusFilter])
 
+  const counts = useMemo(() => {
+    return {
+      total: appointments.length,
+      scheduled: appointments.filter((a) => a.status === 'SCHEDULED').length,
+      completed: appointments.filter((a) => a.status === 'COMPLETED').length,
+      cancelled: appointments.filter((a) => a.status === 'CANCELLED').length,
+    }
+  }, [appointments])
+
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
     if (!patientId || !doctorId || !dateTime || !reason.trim()) {
@@ -168,158 +188,116 @@ export function AppointmentsPage() {
   }, [doctorId, doctors])
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        title="Appointments"
-        subtitle="Schedule visits, track status transitions, and prevent double-bookings."
+    <div className="space-y-5 pb-6">
+      <PageHero
+        pillLabel="30-min Consultation Windows · Live"
+        title="Schedule"
+        subtitle="Outpatient appointments, conflict-free booking, and real-time visit status tracking."
         actions={
           canBook ? (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger
-                render={<Button size="sm" />}
-              >
-                <Plus className="size-4" />
-                <span>Book appointment</span>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>Book appointment</DialogTitle>
-                  <DialogDescription>
-                    Select a future slot. Each appointment reserves a 30-minute window.
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleCreate} className="space-y-4">
-                  {canListPatients ? (
-                    <div className="space-y-1.5">
-                      <Label>Patient</Label>
-                      <Select
-                        value={patientId}
-                        onValueChange={(val) => setPatientId(val ?? '')}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue>{selectedPatientLabel}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {patients.map((p) => (
-                            <SelectItem key={p.id} value={String(p.id)}>
-                              {p.fullName} (#{p.id})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="appt-patient-id">Your Patient ID</Label>
-                      <Input
-                        id="appt-patient-id"
-                        type="number"
-                        min={1}
-                        required
-                        placeholder="e.g. 1"
-                        value={patientId}
-                        onChange={(e) => setPatientId(e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Provided by reception when your patient profile is registered.
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <Label>Doctor</Label>
-                    <Select
-                      value={doctorId}
-                      onValueChange={(val) => setDoctorId(val ?? '')}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue>{selectedDoctorLabel}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {doctors.map((d) => (
-                          <SelectItem key={d.id} value={String(d.id)}>
-                            {d.fullName} — {d.departmentName}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="appt-datetime">Date & time</Label>
-                    <Input
-                      id="appt-datetime"
-                      type="datetime-local"
-                      required
-                      value={dateTime}
-                      onChange={(e) => setDateTime(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="appt-reason">Reason for visit</Label>
-                    <Textarea
-                      id="appt-reason"
-                      rows={3}
-                      maxLength={500}
-                      required
-                      placeholder="Follow-up consultation, lab review, or symptoms"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </div>
-
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setOpen(false)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit" disabled={submitting}>
-                      {submitting ? 'Scheduling...' : 'Confirm booking'}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
+            >
+              <span>Book Appointment</span>
+              <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                <Plus className="size-3.5" />
+              </span>
+            </button>
           ) : null
         }
+        kpis={[
+          {
+            label: 'Total Visits',
+            value: counts.total,
+            unit: 'logged',
+            badge: 'All slots',
+            badgeTone: 'neutral',
+            icon: <CalendarClock className="size-3.5" />,
+            spark: [4, 5, 6, 7, 6, 8, 9, 10],
+          },
+          {
+            label: 'Scheduled',
+            value: counts.scheduled,
+            unit: 'upcoming',
+            badge: 'Active queue',
+            badgeTone: 'positive',
+            icon: <Clock className="size-3.5" />,
+            spark: [5, 6, 5, 7, 8, 7, 8, 9],
+          },
+          {
+            label: 'Completed',
+            value: counts.completed,
+            unit: 'consultations',
+            badge: 'Closed',
+            badgeTone: 'positive',
+            icon: <CalendarCheck className="size-3.5" />,
+            spark: [3, 4, 5, 5, 6, 7, 7, 8],
+          },
+          {
+            label: 'Cancelled',
+            value: counts.cancelled,
+            unit: 'released',
+            badge: counts.cancelled > 0 ? `${counts.cancelled} open` : 'None',
+            badgeTone: counts.cancelled > 0 ? 'danger' : 'neutral',
+            icon: <CalendarX className="size-3.5" />,
+            spark: [2, 1, 2, 1, 1, 2, 1, 1],
+          },
+        ]}
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs
-          value={statusFilter}
-          onValueChange={(v) => setStatusFilter(v as StatusFilter)}
-        >
-          <TabsList variant="line" className="border-b border-border">
-            <TabsTrigger value="ALL">All</TabsTrigger>
-            <TabsTrigger value="SCHEDULED">Scheduled</TabsTrigger>
-            <TabsTrigger value="COMPLETED">Completed</TabsTrigger>
-            <TabsTrigger value="CANCELLED">Cancelled</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-xs">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
+              <CalendarClock className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Appointment Queue</h2>
+              <p className="text-xs text-muted-foreground">
+                Showing {filtered.length} of {appointments.length} appointment{appointments.length === 1 ? '' : 's'}
+              </p>
+            </div>
+          </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search patient, doctor, reason..."
-            className="pl-8"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex rounded-full bg-muted p-0.5 text-xs">
+              {(['ALL', 'SCHEDULED', 'COMPLETED', 'CANCELLED'] as StatusFilter[]).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                    statusFilter === st
+                      ? 'bg-[#0f2a2e] text-white'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {st === 'ALL' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                placeholder="Search patient, doctor, reason..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8 w-full rounded-full border border-border bg-muted/40 pr-3 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="rounded-lg border border-border bg-card">
         {loading ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             Loading appointments...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             No appointments match the current filters.
           </div>
         ) : (
@@ -343,19 +321,25 @@ export function AppointmentsPage() {
                     #{appt.id}
                   </TableCell>
                   <TableCell className="font-mono text-xs tabular-nums">
-                    <div>{formatDateTime(appt.appointmentDateTime)}</div>
+                    <div className="font-medium text-foreground">
+                      {formatDateTime(appt.appointmentDateTime)}
+                    </div>
                     <div className="text-muted-foreground">
-                      to {formatTimeOnly(appt.endDateTime)}
+                      ends {formatTimeOnly(appt.endDateTime)}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="font-medium">{appt.patientName}</div>
+                    <div className="font-medium text-foreground">{appt.patientName}</div>
                     <div className="text-xs text-muted-foreground">
                       ID #{appt.patientId} · {appt.patientEmail}
                     </div>
                   </TableCell>
                   <TableCell>{appt.doctorName}</TableCell>
-                  <TableCell className="text-muted-foreground">{appt.departmentName}</TableCell>
+                  <TableCell>
+                    <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs text-foreground">
+                      {appt.departmentName}
+                    </span>
+                  </TableCell>
                   <TableCell className="max-w-[220px] truncate text-muted-foreground">
                     {appt.reason}
                   </TableCell>
@@ -363,37 +347,36 @@ export function AppointmentsPage() {
                     <AppointmentStatusBadge status={appt.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex justify-end gap-1.5">
                       {appt.status === 'SCHEDULED' &&
                         (user?.role === 'ADMIN' ||
                           user?.role === 'RECEPTIONIST' ||
                           user?.role === 'DOCTOR') && (
-                          <Button
-                            variant="outline"
-                            size="xs"
+                          <button
+                            type="button"
                             onClick={() => handleStatus(appt.id, 'COMPLETED')}
+                            className="rounded-full bg-[#0f5e63] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#0c4d52]"
                           >
                             Complete
-                          </Button>
+                          </button>
                         )}
                       {appt.status === 'SCHEDULED' &&
                         (user?.role === 'ADMIN' ||
                           user?.role === 'RECEPTIONIST' ||
                           user?.role === 'PATIENT') && (
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            className="text-destructive"
+                          <button
+                            type="button"
                             onClick={() => handleStatus(appt.id, 'CANCELLED')}
+                            className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
                           >
                             Cancel
-                          </Button>
+                          </button>
                         )}
                       {user?.role === 'ADMIN' && (
                         <Button
                           variant="ghost"
                           size="icon-xs"
-                          className="text-muted-foreground hover:text-destructive"
+                          className="rounded-full text-muted-foreground hover:text-destructive"
                           aria-label={`Delete appointment ${appt.id}`}
                           onClick={() => handleDelete(appt.id)}
                         >
@@ -407,7 +390,112 @@ export function AppointmentsPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </section>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Book appointment</DialogTitle>
+            <DialogDescription>
+              Select a future slot. Each appointment reserves a 30-minute window.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="space-y-4">
+            {canListPatients ? (
+              <div className="space-y-1.5">
+                <Label>Patient</Label>
+                <Select
+                  value={patientId}
+                  onValueChange={(val) => setPatientId(val ?? '')}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue>{selectedPatientLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {patients.map((p) => (
+                      <SelectItem key={p.id} value={String(p.id)}>
+                        {p.fullName} (#{p.id})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="appt-patient-id">Your Patient ID</Label>
+                <Input
+                  id="appt-patient-id"
+                  type="number"
+                  min={1}
+                  required
+                  placeholder="e.g. 1"
+                  value={patientId}
+                  onChange={(e) => setPatientId(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Provided by reception when your patient profile is registered.
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label>Doctor</Label>
+              <Select
+                value={doctorId}
+                onValueChange={(val) => setDoctorId(val ?? '')}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>{selectedDoctorLabel}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {doctors.map((d) => (
+                    <SelectItem key={d.id} value={String(d.id)}>
+                      {d.fullName} — {d.departmentName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="appt-datetime">Date &amp; time</Label>
+              <Input
+                id="appt-datetime"
+                type="datetime-local"
+                required
+                value={dateTime}
+                onChange={(e) => setDateTime(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="appt-reason">Reason for visit</Label>
+              <Textarea
+                id="appt-reason"
+                rows={3}
+                maxLength={500}
+                required
+                placeholder="Follow-up consultation, lab review, or symptoms"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting ? 'Scheduling...' : 'Confirm booking'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
