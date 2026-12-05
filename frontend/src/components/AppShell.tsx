@@ -252,7 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-  <div className="min-h-screen bg-[#D9EAD3] text-[#19343A]">
+    <div className="min-h-screen bg-[#D9EAD3] text-[#19343A]">
 
       {/* Main Header */}
       <div className="bg-[#123B45]">
