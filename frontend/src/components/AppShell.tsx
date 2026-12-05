@@ -8,7 +8,6 @@ import {
   FileText,
   Home,
   LogOut,
-  Menu,
   Pill,
   Plus,
   Receipt,
@@ -18,7 +17,6 @@ import {
   Users,
 } from 'lucide-react'
 
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,20 +26,29 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+
 import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
 import type { Role } from '@/types/hospital'
 
-interface NavItem {
+interface PrimaryNavItem {
   to: string
   label: string
   icon: typeof Home
   roles: Role[]
-  matchPrefixes?: string[]
+  matchPrefixes: string[]
 }
 
-const PRIMARY_NAV: NavItem[] = [
+interface SecondaryNavItem {
+  to: string
+  label: string
+  icon: typeof FileText
+  roles: Role[]
+}
+
+const PRIMARY_NAV: PrimaryNavItem[] = [
   {
     to: '/overview',
     label: 'Overview',
@@ -79,7 +86,7 @@ const PRIMARY_NAV: NavItem[] = [
   },
 ]
 
-const SECONDARY_LINKS: NavItem[] = [
+const SECONDARY_LINKS: SecondaryNavItem[] = [
   {
     to: '/records',
     label: 'Medical Records',
@@ -154,35 +161,46 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => {
       mounted = false
     }
-  }, [isPreview, location.pathname])
+  }, [isPreview])
 
-  if (!user) return null
+  // Stop rendering when the user is not authenticated
+  if (!user) {
+    return null
+  }
+
+  // TypeScript now knows currentUser cannot be null
+  const currentUser = user
 
   const primaryItems = PRIMARY_NAV.filter((item) =>
-    item.roles.includes(user.role),
+    item.roles.includes(currentUser.role),
   )
 
   const secondaryItems = SECONDARY_LINKS.filter((item) =>
-    item.roles.includes(user.role),
+    item.roles.includes(currentUser.role),
   )
 
-  function isItemActive(item: NavItem): boolean {
+  // Generate user initials
+  const initials = currentUser.email
+    .split('@')[0]
+    .slice(0, 2)
+    .toUpperCase()
+
+  // Determine active navigation item
+  function isItemActive(item: PrimaryNavItem): boolean {
     if (item.to === '/overview') {
       return location.pathname === '/overview'
     }
 
-    return (item.matchPrefixes ?? [item.to]).some((prefix) =>
-      location.pathname.startsWith(prefix),
+    return item.matchPrefixes.some(
+      (prefix) =>
+        prefix !== '/overview' &&
+        location.pathname.startsWith(prefix),
     )
   }
 
-  const currentItem = [...primaryItems, ...secondaryItems].find(
-    isItemActive,
-  )
-
-  // Global search
-  function handleGlobalSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  // Global search navigation
+  function handleGlobalSearch(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
 
     const query = searchText.trim().toLowerCase()
 
@@ -221,7 +239,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     ) {
       navigate('/appointments')
     } else if (
-      ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(user.role)
+      ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(
+        currentUser.role,
+      )
     ) {
       navigate('/patients')
     } else {
@@ -231,19 +251,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSearchText('')
   }
 
-  const initials = user.email
-    .split('@')[0]
-    .slice(0, 2)
-    .toUpperCase()
-
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* Main Header */}
+      <div className="hospital-hero-bg pb-10">
+        <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
 
-      {/* Header */}
-      <div className="hospital-hero-bg">
-        <header className="mx-auto flex min-h-16 max-w-[1320px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
-
-          {/* Logo and Mobile Navigation */}
+          {/* Left: Logo and Mobile Navigation */}
           <div className="flex items-center gap-3">
 
             <Sheet
@@ -255,35 +269,34 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="Open navigation"
-                    className="flex size-9 items-center justify-center rounded-md text-white hover:bg-white/10 lg:hidden"
-                  >
-                    <Menu className="size-4" />
-                  </button>
+                    className="flex size-9 items-center justify-center rounded-full border border-white/20 text-white hover:bg-white/10 lg:hidden"
+                  />
                 }
-              />
+              >
+                <span className="text-lg">☰</span>
+              </SheetTrigger>
 
               <SheetContent
                 side="left"
-                className="w-[280px] bg-[#0e343a] p-4 text-white"
+                className="w-[280px] border-none bg-[#0e343a] p-4 text-white"
               >
-                <div className="mb-5 flex items-center gap-2.5">
+                <div className="mb-6 flex items-center gap-2.5">
                   <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
                     <Plus className="size-4 stroke-[2.5]" />
                   </div>
 
                   <div>
-                    <div className="text-sm font-semibold leading-tight">
+                    <div className="text-sm font-semibold">
                       Wardline
                     </div>
-
                     <div className="text-[9px] tracking-widest text-white/65">
                       HOSPITAL OS
                     </div>
                   </div>
                 </div>
 
-                <nav className="space-y-1" aria-label="Mobile navigation">
-
+                {/* Primary Navigation */}
+                <nav className="space-y-1">
                   {primaryItems.map((item) => {
                     const Icon = item.icon
                     const active = isItemActive(item)
@@ -309,6 +322,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     Clinical &amp; Operations
                   </div>
 
+                  {/* Secondary Navigation */}
                   {secondaryItems.map((item) => {
                     const Icon = item.icon
 
@@ -330,12 +344,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                       </NavLink>
                     )
                   })}
-
                 </nav>
               </SheetContent>
             </Sheet>
 
-            {/* Brand */}
+            {/* Logo */}
             <NavLink
               to="/overview"
               className="flex items-center gap-2.5 text-white"
@@ -348,7 +361,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="text-sm font-semibold tracking-tight">
                   Wardline
                 </div>
-
                 <div className="mt-0.5 text-[9px] tracking-[0.14em] text-white/65">
                   HOSPITAL OS
                 </div>
@@ -356,10 +368,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavLink>
           </div>
 
-          {/* Desktop Navigation */}
+          {/* Desktop Primary Navigation */}
           <nav
             className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur-sm lg:flex"
-            aria-label="Primary navigation"
+            aria-label="Primary"
           >
             {primaryItems.map((item) => {
               const Icon = item.icon
@@ -382,24 +394,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          {/* Header Actions */}
+          {/* Right Side: Search, Alerts and User Menu */}
           <div className="flex items-center gap-2">
 
-            {/* Search */}
+            {/* Global Search */}
             <form
               onSubmit={handleGlobalSearch}
               className="relative hidden md:block"
             >
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-white/60" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/60" />
 
               <input
                 type="search"
                 value={searchText}
-                onChange={(event) =>
-                  setSearchText(event.target.value)
-                }
+                onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Search patients, staff, rooms..."
-                aria-label="Search hospital modules"
                 className="h-8 w-52 rounded-full border border-white/15 bg-white/10 pr-3 pl-8 text-xs text-white placeholder:text-white/60 focus:border-white/35 focus:outline-none lg:w-60"
               />
             </form>
@@ -412,14 +421,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     aria-label="Clinical alerts and status"
                     className="relative flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20"
-                  >
-                    <Bell className="size-4" />
-                    <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-rose-400" />
-                  </button>
+                  />
                 }
-              />
+              >
+                <Bell className="size-4" />
+                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-400" />
+              </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuContent
+                align="end"
+                className="w-72"
+              >
                 <DropdownMenuLabel className="flex items-center justify-between text-xs">
                   <span>Ward Alerts &amp; Status</span>
 
@@ -428,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                     {isPreview
                       ? 'Preview'
-                      : apiHealthy
+                      : apiHealthy === true
                         ? 'API Online'
                         : apiHealthy === false
                           ? 'API Offline'
@@ -464,21 +476,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                     type="button"
                     aria-label="User menu"
                     className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-white/20 text-xs font-semibold text-white hover:bg-white/30"
-                  >
-                    {initials}
-                  </button>
+                  />
                 }
-              />
+              >
+                {initials}
+              </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end" className="w-60">
-
+              <DropdownMenuContent
+                align="end"
+                className="w-60"
+              >
                 <DropdownMenuLabel className="font-normal">
                   <div className="truncate text-xs font-medium text-foreground">
-                    {user.email}
+                    {currentUser.email}
                   </div>
 
                   <div className="text-xs text-muted-foreground">
-                    {formatRoleLabel(user.role)}
+                    {formatRoleLabel(currentUser.role)}
                     {isPreview ? ' · Preview mode' : ''}
                   </div>
                 </DropdownMenuLabel>
@@ -503,6 +517,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )
                 })}
 
+                {/* Preview Role Switching */}
                 {isPreview && (
                   <>
                     <DropdownMenuSeparator />
@@ -516,7 +531,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         key={role}
                         onClick={() => enterPreview(role)}
                         className={
-                          role === user.role
+                          role === currentUser.role
                             ? 'font-medium text-primary'
                             : ''
                         }
@@ -529,9 +544,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem onClick={() => navigate('/')}>
+                <DropdownMenuItem
+                  onClick={() => navigate('/')}
+                >
                   <Home className="size-4" />
-                  <span>AegisMed Homepage</span>
+                  <span>Homepage</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -543,66 +560,49 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {isPreview ? 'Exit preview' : 'Sign out'}
                   </span>
                 </DropdownMenuItem>
-
               </DropdownMenuContent>
             </DropdownMenu>
-
           </div>
         </header>
       </div>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1320px] px-4 py-6 lg:px-8">
+      {/* Backend API Status */}
+      <div className="mx-auto flex w-full max-w-[1320px] items-center justify-end px-4 pt-3 lg:px-8">
+        <div
+          className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground"
+          title={
+            apiHealthy === true
+              ? 'Spring Boot API reachable'
+              : apiHealthy === false
+                ? 'Spring Boot API offline'
+                : 'Checking Spring Boot API'
+          }
+        >
+          <Activity
+            className={`size-3.5 ${
+              apiHealthy === true
+                ? 'text-primary'
+                : apiHealthy === false
+                  ? 'text-destructive'
+                  : 'text-muted-foreground'
+            }`}
+          />
 
-        {/* Page Heading */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-
-          <span className="text-sm font-medium text-foreground">
-            {currentItem?.label ?? 'Wardline HMS'}
+          <span>
+            {isPreview
+              ? 'Preview mode'
+              : apiHealthy === true
+                ? 'API connected'
+                : apiHealthy === false
+                  ? 'API offline'
+                  : 'Checking API'}
           </span>
-
-          {/* API Status and User Email */}
-          <div className="flex items-center gap-3">
-
-            <div
-              className="hidden items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground sm:flex"
-              title={
-                apiHealthy
-                  ? 'Spring Boot API reachable'
-                  : 'Spring Boot API offline'
-              }
-            >
-              <Activity
-                className={`size-3.5 ${
-                  apiHealthy === true
-                    ? 'text-primary'
-                    : apiHealthy === false
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
-                }`}
-              />
-
-              <span>
-                {isPreview
-                  ? 'Preview mode'
-                  : apiHealthy === true
-                    ? 'API connected'
-                    : apiHealthy === false
-                      ? 'API offline'
-                      : 'Checking API'}
-              </span>
-            </div>
-
-            <div className="hidden max-w-[200px] truncate rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground sm:block">
-              {user.email}
-            </div>
-
-          </div>
         </div>
+      </div>
 
-        {/* Routed Page */}
+      {/* Page Content */}
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 lg:px-8">
         {children}
-
       </main>
     </div>
   )
