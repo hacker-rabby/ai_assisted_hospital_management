@@ -1,11 +1,12 @@
+
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
-
-{
-  "rewrites": [
+      "source": "/api/(.*)",
+      "destination": "https://https://ai-assisted-hospital-management-1.onrender.com/api/$1"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
