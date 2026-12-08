@@ -18,6 +18,8 @@ public class EntityFinderService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final DepartmentRepository departmentRepository;
     private final PrescriptionRepository prescriptionRepository;
+    private final BillingRepository billingRepository;
+    private final PaymentRepository paymentRepository;
 
     // Find User
     public User findUserById(Long id){
@@ -109,5 +111,21 @@ public class EntityFinderService {
         );
     }
 
+    // Billing
+    public Billing findBillingById(Long id){
+        return billingRepository.findById(id)
+                .orElseThrow(()->new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Billing not found with ID:"+id
+                ));
+    }
+
+    // Payment
+    public Payment findPaymentById(Long id){
+        return paymentRepository.findById(id).orElseThrow(()->new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Payment not found with ID:"+id
+        ));
+    }
 
 }
