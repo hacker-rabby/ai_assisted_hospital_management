@@ -19,6 +19,7 @@ import java.util.List;
 public class BillingController {
 
     private final BillingService billingService;
+
     // Admin and receptionist can create invoice
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
