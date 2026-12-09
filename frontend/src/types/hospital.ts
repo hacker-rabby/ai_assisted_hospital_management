@@ -228,7 +228,7 @@ export interface BillingRequest {
 
 export interface PaymentRequest {
   amount: number
-  method: PaymentMethod
+  paymentMethod: PaymentMethod
   transactionReference: string | null
 }
 

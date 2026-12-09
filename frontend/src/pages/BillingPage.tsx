@@ -303,7 +303,7 @@ export function BillingPage() {
     try {
       await billingApi.addPayment(selectedBill.id, {
         amount,
-        method: paymentMethod,
+        paymentMethod: paymentMethod,
         transactionReference: transactionReference.trim() || null,
       })
 
