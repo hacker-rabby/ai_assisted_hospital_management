@@ -4,11 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import {
-  ChevronRight,
-  Layers,
-  X,
-} from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+
 import { HelixScene } from '@/components/helix/HelixScene'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,575 +20,418 @@ import { useAuth } from '@/context/AuthContext'
 
 gsap.registerPlugin(ScrollTrigger)
 
-interface StageCopy {
-  id: number
-  headline: string
-  subtext: string
-  cta: string
-  align: 'bottom-left' | 'bottom-right' | 'center-right'
-}
-
-const STAGES: StageCopy[] = [
+const STAGES = [
   {
     id: 0,
-    headline: 'Intelligent care,\norchestrated in\nreal time.',
-    subtext:
-      'Unify patient intake, live bed telemetry, clinical records, and AI chart summaries in one hospital platform.',
+    number: '01',
+    eyebrow: 'THE NEXT GENERATION OF CARE',
+    title: 'Intelligent care, orchestrated in real time.',
+    description:
+      'A connected hospital experience designed to bring patients, clinicians, and operations together.',
     cta: 'Explore Hospital OS',
-    align: 'bottom-left',
   },
   {
     id: 1,
-    headline: 'How does AI transform\npatient flow?',
-    subtext:
-      'Spring AI distills complex medical notes, explains diagnostic terms, and highlights ward capacity bottlenecks.',
+    number: '02',
+    eyebrow: 'AI-ASSISTED PATIENT FLOW',
+    title: 'Less friction. More focus on patients.',
+    description:
+      'Connect clinical workflows and patient information through one intelligent platform.',
     cta: 'Explore AI Triage',
-    align: 'bottom-right',
   },
   {
     id: 2,
-    headline: 'Zero friction between\ndiagnostics\nand beds.',
-    subtext:
-      'Every appointment, prescription, and ICU transfer stays synchronized across physicians, reception, and administration.',
+    number: '03',
+    eyebrow: 'CONNECTED CLINICAL OPERATIONS',
+    title: 'Clarity across every department.',
+    description:
+      'Bring diagnostics, departments, and hospital operations into a coordinated experience.',
     cta: 'View Architecture',
-    align: 'center-right',
   },
   {
     id: 3,
-    headline: 'Ready to modernize\nclinical operations?',
-    subtext:
-      'Launch the interactive Wardline Hospital OS sandbox or sign in with your hospital role credentials.',
-    cta: 'Launch Sandbox',
-    align: 'bottom-left',
+    number: '04',
+    eyebrow: 'A BETTER WAY FORWARD',
+    title: 'Ready to modernize clinical operations?',
+    description:
+      'Explore a unified hospital management experience built around connected care.',
+    cta: 'Launch Overview',
   },
 ]
 
-function stageForProgress(p: number): number {
-  if (p < 0.25) return 0
-  if (p < 0.55) return 1
-  if (p < 0.80) return 2
-  return 3
-}
-
-function canUseWebGL(): boolean {
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2') || canvas.getContext('webgl'))
-    )
-  } catch {
-    return false
-  }
-}
-
-function StaticHelixFallback() {
-  return (
-    <svg
-      viewBox="0 0 1200 800"
-      className="h-full w-full opacity-75"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="strandGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#0d1524" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#FFB020" stopOpacity="0.85" />
-        </linearGradient>
-      </defs>
-
-      <path
-        d="M -40 80 C 260 220, 440 420, 740 500 C 980 560, 1100 680, 1260 760"
-        fill="none"
-        stroke="url(#strandGlow)"
-        strokeWidth="12"
-      />
-
-      <path
-        d="M 80 -30 C 300 260, 520 260, 720 520 C 890 710, 1060 740, 1240 820"
-        fill="none"
-        stroke="#0d1524"
-        strokeWidth="12"
-      />
-
-      {[0.18, 0.3, 0.42, 0.54, 0.66, 0.78].map((t, idx) => {
-        const x1 = 120 + idx * 175
-        const y1 = 120 + idx * 105
-        const x2 = x1 + 90
-        const y2 = y1 - 70
-        const mx = (x1 + x2) / 2
-        const my = (y1 + y2) / 2
-
-        return (
-          <g key={t}>
-            <line
-              x1={x1}
-              y1={y1}
-              x2={mx - 6}
-              y2={my + 4}
-              stroke="#1e293b"
-              strokeWidth="8"
-            />
-            <line
-              x1={mx + 6}
-              y1={my - 4}
-              x2={x2}
-              y2={y2}
-              stroke="#1e293b"
-              strokeWidth="8"
-            />
-            <circle
-              cx={mx}
-              cy={my}
-              r="7"
-              fill="none"
-              stroke="#FFB020"
-              strokeWidth="2.5"
-            />
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
-export function HomePage() {
+export default function HomePage() {
   const navigate = useNavigate()
   const { user, enterPreview } = useAuth()
 
-  const isLoggedIn = Boolean(user)
-
   const containerRef = useRef<HTMLDivElement>(null)
-  const lenisRef = useRef<Lenis | null>(null)
+  const smoothScrollRef = useRef<Lenis | null>(null)
+
   const scrollProgressRef = useRef(0)
   const mouseRef = useRef({ x: 0, y: 0 })
 
   const [activeStage, setActiveStage] = useState(0)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [archOpen, setArchOpen] = useState(false)
+  const [architectureOpen, setArchitectureOpen] = useState(false)
 
-  const [use3D] = useState(() => {
-    if (typeof window === 'undefined') return false
-
-    const reduced = window.matchMedia?.(
-      '(prefers-reduced-motion: reduce)'
-    ).matches
-
-    const lowCores =
-      typeof navigator !== 'undefined' &&
-      typeof navigator.hardwareConcurrency === 'number' &&
-      navigator.hardwareConcurrency <= 2
-
-    return !reduced && !lowCores && canUseWebGL()
-  })
+  const isLoggedIn = Boolean(user)
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
     const lenis = new Lenis({
-      lerp: 0.085,
+      duration: 1.2,
       smoothWheel: true,
     })
 
-    lenisRef.current = lenis
+    smoothScrollRef.current = lenis
 
-    const onLenisScroll = () => {
-      ScrollTrigger.update()
-    }
+    lenis.on('scroll', ScrollTrigger.update)
 
-    lenis.on('scroll', onLenisScroll)
-
-    const tick = (time: number) => {
+    const ticker = (time: number) => {
       lenis.raf(time * 1000)
     }
 
-    gsap.ticker.add(tick)
+    gsap.ticker.add(ticker)
     gsap.ticker.lagSmoothing(0)
 
-    const st = ScrollTrigger.create({
-      trigger: container,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: true,
-      onUpdate: (self) => {
-        scrollProgressRef.current = self.progress
-        const nextStage = stageForProgress(self.progress)
+    const context = gsap.context(() => {
+      const stageElements = gsap.utils.toArray<HTMLElement>('.home-stage')
 
-        setActiveStage((prev) =>
-          prev === nextStage ? prev : nextStage
+      stageElements.forEach((stage, index) => {
+        ScrollTrigger.create({
+          trigger: stage,
+          start: 'top center',
+          end: 'bottom center',
+          onEnter: () => setActiveStage(index),
+          onEnterBack: () => setActiveStage(index),
+        })
+
+        gsap.fromTo(
+          stage.querySelectorAll('.stage-content'),
+          {
+            opacity: 0,
+            y: 40,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            stagger: 0.15,
+            scrollTrigger: {
+              trigger: stage,
+              start: 'top 70%',
+              toggleActions: 'play none none reverse',
+            },
+          },
         )
-      },
-    })
-
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current.x =
-        (e.clientX / window.innerWidth - 0.5) * 2
-
-      mouseRef.current.y =
-        -(e.clientY / window.innerHeight - 0.5) * 2
-    }
-
-    window.addEventListener('mousemove', handleMouseMove, {
-      passive: true,
-    })
+      })
+    }, containerRef)
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      st.kill()
-      gsap.ticker.remove(tick)
+      context.revert()
       lenis.destroy()
-      lenisRef.current = null
+      gsap.ticker.remove(ticker)
+      ScrollTrigger.getAll().forEach((trigger) => trigger.kill())
+      smoothScrollRef.current = null
     }
   }, [])
 
-  function launchSandbox(targetPath = '/overview') {
+  const launchOverview = () => {
     if (!user) {
       enterPreview('ADMIN')
     }
 
-    navigate(targetPath)
+    navigate('/overview')
   }
 
-  function handleStageCta(stageId: number) {
-    // Overview is the only available homepage destination
-    // for users who are not logged in.
-    if (!isLoggedIn && stageId !== 0) {
-      return
-    }
+  const handleStageCta = (stageId: number) => {
+    if (!isLoggedIn && stageId !== 0) return
 
-    if (stageId === 0) {
-      launchSandbox('/overview')
-    } else if (stageId === 1) {
-      launchSandbox('/assistant')
-    } else if (stageId === 2) {
-      setArchOpen(true)
-    } else {
-      launchSandbox('/overview')
+    switch (stageId) {
+      case 0:
+        launchOverview()
+        break
+
+      case 1:
+        navigate('/assistant')
+        break
+
+      case 2:
+        setArchitectureOpen(true)
+        break
+
+      case 3:
+        navigate('/overview')
+        break
+
+      default:
+        break
     }
   }
 
-  function scrollToStage(stageIndex: number) {
-    const targets = [0, 0.35, 0.65, 0.95]
-    const maxScroll =
-      document.documentElement.scrollHeight - window.innerHeight
+  const scrollToStage = (stageId: number) => {
+    const target = document.getElementById(`stage-${stageId}`)
 
-    const y = maxScroll * targets[stageIndex]
-
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(y)
-    } else {
-      window.scrollTo({
-        top: y,
-        behavior: 'smooth',
-      })
+    if (target) {
+      smoothScrollRef.current?.scrollTo(target)
     }
   }
 
   return (
     <div
       ref={containerRef}
-      className="aegis-radial-bg font-jakarta relative h-[400vh] w-full text-[#F8FAFC]"
+      className="relative min-h-screen overflow-hidden bg-[#05080d] text-white"
     >
-      {/* Fixed Full-Viewport 3D WebGL / Fallback Backdrop */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        {use3D ? (
-          <HelixScene
-            scrollProgressRef={scrollProgressRef}
-            mouseRef={mouseRef}
-          />
-        ) : (
-          <StaticHelixFallback />
-        )}
+      {/* Background */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(20,184,166,0.12),transparent_45%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,8,13,0.2),#05080d)]" />
       </div>
 
-      {/* Fixed Minimal Top Navbar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-end gap-5 px-6 py-6 md:px-10">
-        <Link
-          to="/login"
-          className="pointer-events-auto rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-[#F8FAFC] backdrop-blur-md transition-colors hover:border-[#00E5FF]/60 hover:bg-white/15"
-        >
-          Login / Sign up
-        </Link>
+      {/* Navbar */}
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#05080d]/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-10">
+          <Link to="/" className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-400/30 bg-teal-400/10">
+              <span className="text-lg font-bold text-teal-300">W</span>
+            </div>
 
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          className="pointer-events-auto text-xs font-medium tracking-wide text-[#00E5FF] transition-opacity hover:opacity-80"
-        >
-          menu
-        </button>
+            <div>
+              <p className="text-lg font-semibold tracking-wide">WARDLINE</p>
+              <p className="text-[9px] tracking-[0.3em] text-teal-300/70">
+                HOSPITAL MANAGEMENT
+              </p>
+            </div>
+          </Link>
+
+          <nav className="flex items-center gap-3">
+            {isLoggedIn ? (
+              <Button
+                onClick={() => navigate('/overview')}
+                className="rounded-full bg-teal-400 px-6 text-sm font-semibold text-slate-950 hover:bg-teal-300"
+              >
+                Overview
+              </Button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-full px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:text-white"
+                >
+                  Login
+                </Link>
+
+                <Link
+                  to="/register"
+                  className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-teal-300"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
       </header>
 
-      {/* Fixed Stage Typography Overlay */}
-      <div className="pointer-events-none fixed inset-0 z-20">
+      {/* Main content */}
+      <main className="relative z-10">
         {STAGES.map((stage) => {
-          const isActive = activeStage === stage.id
           const isDisabled = !isLoggedIn && stage.id !== 0
-
-          const posClass =
-            stage.align === 'bottom-left'
-              ? 'bottom-12 left-6 md:bottom-16 md:left-16'
-              : stage.align === 'bottom-right'
-                ? 'right-6 bottom-12 md:right-16 md:bottom-16'
-                : 'top-1/2 right-6 -translate-y-1/2 md:right-20'
 
           return (
             <section
               key={stage.id}
-              aria-hidden={!isActive}
-              className={`absolute max-w-md ${posClass}`}
+              id={`stage-${stage.id}`}
+              className="home-stage relative flex min-h-screen items-center overflow-hidden px-6 pb-20 pt-28 lg:px-10"
             >
-              <div className="overflow-hidden">
-                <h1
-                  className={`whitespace-pre-line text-3xl leading-[1.14] font-light tracking-tight text-[#F8FAFC] transition-all duration-700 ease-out md:text-[2.45rem] ${
-                    isActive
-                      ? 'translate-y-0 opacity-100'
-                      : 'translate-y-full opacity-0'
-                  }`}
-                >
-                  {stage.headline}
-                </h1>
-              </div>
+              <div className="mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-2">
+                <div className="relative z-20 max-w-2xl">
+                  <div className="stage-content mb-8 flex items-center gap-4">
+                    <span className="text-sm font-semibold tracking-[0.3em] text-teal-300">
+                      {stage.number}
+                    </span>
 
-              <div className="mt-4 overflow-hidden">
-                <p
-                  className={`max-w-xs text-xs leading-relaxed text-[#94A3B8] transition-all delay-75 duration-700 ease-out md:text-[13px] ${
-                    isActive
-                      ? 'translate-y-0 opacity-100'
-                      : 'translate-y-full opacity-0'
-                  }`}
-                >
-                  {stage.subtext}
-                </p>
-              </div>
+                    <div className="h-px w-12 bg-teal-400/50" />
 
-              <div className="mt-6 overflow-hidden">
-                <button
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => handleStageCta(stage.id)}
-                  className={`inline-flex items-center gap-2 text-xs font-medium tracking-wide transition-all delay-150 duration-700 ease-out ${
-                    isDisabled
-                      ? 'cursor-not-allowed text-slate-500 opacity-40'
-                      : 'text-[#F8FAFC] hover:text-[#00E5FF]'
-                  } ${
-                    isActive
-                      ? 'translate-y-0 opacity-100'
-                      : 'pointer-events-none translate-y-full opacity-0'
-                  }`}
-                >
-                  <ChevronRight
-                    className={`size-3.5 ${
-                      isDisabled ? 'text-slate-500' : 'text-[#00E5FF]'
-                    }`}
-                  />
-                  <span>{stage.cta}</span>
-                </button>
+                    <span className="text-xs font-medium tracking-[0.25em] text-slate-400">
+                      {stage.eyebrow}
+                    </span>
+                  </div>
+
+                  <h1 className="stage-content text-5xl font-semibold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+                    {stage.title}
+                  </h1>
+
+                  <p className="stage-content mt-8 max-w-xl text-base leading-8 text-slate-400 sm:text-lg">
+                    {stage.description}
+                  </p>
+
+                  <div className="stage-content mt-10">
+                    <Button
+                      disabled={isDisabled}
+                      onClick={() => handleStageCta(stage.id)}
+                      className="group h-12 rounded-full bg-teal-400 px-7 font-semibold text-slate-950 transition hover:bg-teal-300 disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      {stage.cta}
+                      <ChevronRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </Button>
+
+                    {isDisabled && (
+                      <p className="mt-3 text-xs text-slate-500">
+                        Login to access this feature.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="relative flex h-[420px] items-center justify-center lg:h-[600px]">
+                  {stage.id === 0 && (
+                    <HelixScene
+                      scrollProgressRef={scrollProgressRef}
+                      mouseRef={mouseRef}
+                    />
+                  )}
+
+                  {stage.id === 1 && (
+                    <div className="relative w-full max-w-md rounded-3xl border border-teal-400/20 bg-white/[0.03] p-8 shadow-2xl shadow-teal-950/20">
+                      <div className="mb-8 flex items-center justify-between">
+                        <span className="text-sm font-medium text-slate-300">
+                          Patient Flow
+                        </span>
+
+                        <span className="rounded-full bg-teal-400/10 px-3 py-1 text-xs text-teal-300">
+                          AI Assisted
+                        </span>
+                      </div>
+
+                      <div className="space-y-4">
+                        {[
+                          'Patient registration',
+                          'Initial assessment',
+                          'Clinical review',
+                        ].map((item, index) => (
+                          <div
+                            key={item}
+                            className="flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+                          >
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-400/10 text-sm text-teal-300">
+                              0{index + 1}
+                            </span>
+
+                            <span className="text-sm text-slate-300">
+                              {item}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {stage.id === 2 && (
+                    <div className="grid w-full max-w-md grid-cols-2 gap-4">
+                      {[
+                        'Departments',
+                        'Appointments',
+                        'Medical Records',
+                        'Prescriptions',
+                      ].map((item) => (
+                        <div
+                          key={item}
+                          className="rounded-2xl border border-white/10 bg-white/[0.03] p-6"
+                        >
+                          <div className="mb-5 h-2 w-10 rounded-full bg-teal-400/60" />
+                          <p className="text-sm font-medium text-slate-300">
+                            {item}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {stage.id === 3 && (
+                    <div className="w-full max-w-md rounded-3xl border border-teal-400/20 bg-teal-400/[0.04] p-8">
+                      <p className="text-xs tracking-[0.25em] text-teal-300">
+                        WARDLINE HMS
+                      </p>
+
+                      <p className="mt-5 text-3xl font-semibold leading-tight">
+                        One platform.
+                        <br />
+                        Connected care.
+                      </p>
+
+                      <div className="mt-8 h-px bg-white/10" />
+
+                      <p className="mt-5 text-sm leading-7 text-slate-400">
+                        A unified workspace for hospital teams and patient
+                        care.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
           )
         })}
+      </main>
 
-        {/* Stage Progress Indicator */}
-        <div
-          className="pointer-events-auto fixed top-1/2 left-4 hidden -translate-y-1/2 flex-col gap-2.5 md:flex"
-          aria-label="Scroll stages"
-        >
-          {STAGES.map((stage) => (
-            <button
-              key={stage.id}
-              type="button"
-              onClick={() => scrollToStage(stage.id)}
-              aria-label={`Jump to stage ${stage.id + 1}`}
-              className={`h-5 w-[2px] transition-all ${
-                activeStage === stage.id
-                  ? 'bg-[#00E5FF]'
-                  : 'bg-white/20 hover:bg-white/45'
-              }`}
-            />
-          ))}
-        </div>
+      {/* Scroll progress */}
+      <div className="fixed bottom-8 right-8 z-40 flex flex-col items-center gap-3">
+        {STAGES.map((stage) => (
+          <button
+            key={stage.id}
+            type="button"
+            aria-label={`Go to section ${stage.number}`}
+            onClick={() => scrollToStage(stage.id)}
+            className={`h-2 rounded-full transition-all duration-300 ${
+              activeStage === stage.id
+                ? 'w-8 bg-teal-300'
+                : 'w-2 bg-white/30 hover:bg-white/60'
+            }`}
+          />
+        ))}
       </div>
 
-      {/* Navigation Drawer */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#020612]/90 px-8 py-8 text-[#F8FAFC] backdrop-blur-xl md:px-16">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-[0.2em] text-[#00E5FF] uppercase">
-              AegisMed AI · Hospital OS
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen(false)}
-              aria-label="Close menu"
-              className="flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
-            >
-              <span>close</span>
-              <X className="size-4" />
-            </button>
-          </div>
-
-          {isLoggedIn ? (
-            <nav className="grid max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
-              <div className="space-y-4">
-                <div className="text-xs uppercase tracking-widest text-slate-500">
-                  Story Stages
-                </div>
-
-                {[
-                  '01 · Real-Time Orchestration',
-                  '02 · AI Patient Flow',
-                  '03 · Diagnostics & Beds',
-                  '04 · Clinical Sandbox',
-                ].map((label, idx) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false)
-                      scrollToStage(idx)
-                    }}
-                    className="block text-left text-lg font-light text-slate-200 transition-colors hover:text-[#00E5FF]"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="space-y-4">
-                <div className="text-xs uppercase tracking-widest text-slate-500">
-                  Clinical Platform
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    launchSandbox('/overview')
-                  }}
-                  className="block text-left text-lg font-light text-white transition-colors hover:text-[#FFB020]"
-                >
-                  Launch Hospital Overview →
-                </button>
-
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="block text-lg font-light text-slate-300 transition-colors hover:text-white"
-                >
-                  Staff &amp; Patient Sign In
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    launchSandbox('/patients')
-                  }}
-                  className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
-                >
-                  Patients &amp; Medical Records
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false)
-                    launchSandbox('/appointments')
-                  }}
-                  className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
-                >
-                  Schedule &amp; Triage
-                </button>
-              </div>
-            </nav>
-          ) : (
-            <nav className="flex max-w-3xl flex-col gap-5">
-              <div className="text-xs uppercase tracking-widest text-slate-500">
-                Clinical Platform
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false)
-                  launchSandbox('/overview')
-                }}
-                className="block text-left text-lg font-light text-white transition-colors hover:text-[#FFB020]"
-              >
-                Hospital Overview →
-              </button>
-
-              <Link
-                to="/login"
-                onClick={() => setMenuOpen(false)}
-                className="block text-lg font-light text-slate-300 transition-colors hover:text-white"
-              >
-                Login / Sign up
-              </Link>
-            </nav>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-400">
-            <span>Spring Boot · React · Spring AI</span>
-            <span>Scroll to explore the 3D helix choreography</span>
-          </div>
-        </div>
-      )}
-
-      {/* System Architecture Modal */}
-      <Dialog open={archOpen} onOpenChange={setArchOpen}>
-        <DialogContent className="border-slate-800 bg-[#071630] text-slate-100 sm:max-w-lg">
+      {/* Architecture dialog */}
+      <Dialog open={architectureOpen} onOpenChange={setArchitectureOpen}>
+        <DialogContent className="border-white/10 bg-[#0b111a] text-white sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white">
-              <Layers className="size-4 text-[#FFB020]" />
-              <span>AegisMed AI Architecture</span>
+            <DialogTitle className="text-xl">
+              Platform Architecture
             </DialogTitle>
 
             <DialogDescription className="text-slate-400">
-              End-to-end stack connecting clinical UI, Spring Boot REST APIs, and Spring AI.
+              The technologies behind Wardline Hospital Management System.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2.5 text-xs text-slate-300">
-            <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-[#00E5FF]">
-                Frontend Layer
-              </span>{' '}
-              — React 19, TypeScript, Tailwind CSS v4, Three.js WebGL
-              scrollytelling, and role-scoped Hospital OS views.
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-[#FFB020]">
-                Core Java Backend
-              </span>{' '}
-              — Spring Boot 4, Spring Security RBAC (`ADMIN`, `DOCTOR`,
-              `RECEPTIONIST`, `PATIENT`), JPA/Hibernate &amp; MySQL.
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-emerald-400">
-                Spring AI Layer
-              </span>{' '}
-              — Document summarization, plain-language lab explanations,
-              and RAG hospital policy search.
-            </div>
+          <div className="space-y-4 py-4">
+            {[
+              ['Frontend', 'React, TypeScript, Vite'],
+              ['Backend', 'Java, Spring Boot, Spring Security'],
+              ['Database', 'MySQL / TiDB'],
+              ['AI Integration', 'Spring AI'],
+            ].map(([title, description]) => (
+              <div
+                key={title}
+                className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
+              >
+                <p className="text-sm font-semibold text-teal-300">
+                  {title}
+                </p>
+                <p className="mt-1 text-sm text-slate-400">
+                  {description}
+                </p>
+              </div>
+            ))}
           </div>
 
           <DialogFooter>
             <Button
-              type="button"
               onClick={() => {
-                setArchOpen(false)
-                launchSandbox('/departments')
+                setArchitectureOpen(false)
+                navigate('/overview')
               }}
-              className="bg-[#FFB020] text-[#020612] hover:bg-[#FFB020]/90"
+              className="rounded-full bg-teal-400 text-slate-950 hover:bg-teal-300"
             >
-              Inspect Facilities &amp; Wards
+              Go to Overview
             </Button>
           </DialogFooter>
         </DialogContent>
