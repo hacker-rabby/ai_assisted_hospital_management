@@ -1,25 +1,29 @@
-import { useEffect, useState, type FormEvent } from 'react'
+
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Activity, ArrowLeft, ClipboardList } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/context/AuthContext'
 import { ApiError, healthApi } from '@/lib/api'
-import type { Role } from '@/types/hospital'
 
-const PREVIEW_ROLES: Array<{ role: Role; label: string }> = [
-  { role: 'ADMIN', label: 'Admin' },
-  { role: 'DOCTOR', label: 'Doctor' },
-  { role: 'RECEPTIONIST', label: 'Receptionist' },
-  { role: 'PATIENT', label: 'Patient' },
-]
+type FormSubmitEvent = Parameters<
+  NonNullable<React.ComponentProps<'form'>['onSubmit']>
+>[0]
 
 export function LoginPage() {
-  const { signIn, register, enterPreview } = useAuth()
+  const { signIn, register } = useAuth()
+
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [apiUp, setApiUp] = useState<boolean | null>(null)
 
@@ -39,13 +43,16 @@ export function LoginPage() {
       .catch(() => setApiUp(false))
   }, [])
 
-  async function handleLogin(e: FormEvent) {
+  async function handleLogin(e: FormSubmitEvent) {
     e.preventDefault()
+
     if (!loginEmail.trim() || !loginPassword) {
       toast.error('Enter both email and password.')
       return
     }
+
     setLoginBusy(true)
+
     try {
       const account = await signIn(loginEmail.trim(), loginPassword)
       toast.success(`Signed in as ${account.email}`)
@@ -53,7 +60,7 @@ export function LoginPage() {
       if (err instanceof ApiError && err.status === 401) {
         toast.error('Invalid email or password, or account is inactive.')
       } else if (err instanceof ApiError && err.status === 502) {
-        toast.error('Backend API is offline on port 8080. Use Preview mode below or start Spring Boot.')
+        toast.error('Unable to connect to the backend. Please try again later.')
       } else {
         toast.error(err instanceof Error ? err.message : 'Unable to sign in.')
       }
@@ -62,20 +69,27 @@ export function LoginPage() {
     }
   }
 
-  async function handleRegister(e: FormEvent) {
+  async function handleRegister(e: FormSubmitEvent) {
     e.preventDefault()
-    if (regPassword.length < 8) {
-      toast.error('Password must be at least 8 characters.')
+
+    if (!regName.trim() || !regEmail.trim() || regPassword.length < 8) {
+      toast.error(
+        'Enter your name, a valid email, and a password of at least 8 characters.'
+      )
       return
     }
+
     setRegBusy(true)
+
     try {
       await register({
         fullName: regName.trim(),
         email: regEmail.trim(),
         password: regPassword,
       })
+
       toast.success('Patient account created. You can sign in now.')
+
       setLoginEmail(regEmail.trim())
       setLoginPassword('')
       setRegName('')
@@ -84,7 +98,7 @@ export function LoginPage() {
       setTab('login')
     } catch (err) {
       if (err instanceof ApiError && err.status === 502) {
-        toast.error('Backend API is offline on port 8080. Use Preview mode below or start Spring Boot.')
+        toast.error('Unable to connect to the backend. Please try again later.')
       } else {
         toast.error(err instanceof Error ? err.message : 'Registration failed.')
       }
@@ -107,6 +121,7 @@ export function LoginPage() {
               Wardline HMS
             </span>
           </Link>
+
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Activity
               className={`size-3.5 ${
@@ -130,18 +145,29 @@ export function LoginPage() {
         <Card className="border border-border shadow-none">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg font-semibold">
-              {tab === 'login' ? 'Sign in to hospital portal' : 'Register patient account'}
+              {tab === 'login'
+                ? 'Sign in to hospital portal'
+                : 'Register patient account'}
             </CardTitle>
+
             <CardDescription>
               {tab === 'login'
                 ? 'Use your staff or patient credentials.'
-                : 'Self-registration creates a patient portal account.'}
+                : 'Create a patient portal account.'}
             </CardDescription>
           </CardHeader>
 
           <CardContent className="pt-2">
-            <Tabs value={tab} onValueChange={(v) => setTab(v as 'login' | 'register')}>
-              <TabsList variant="line" className="mb-4 w-full border-b border-border">
+            <Tabs
+              value={tab}
+              onValueChange={(value) =>
+                setTab(value as 'login' | 'register')
+              }
+            >
+              <TabsList
+                variant="line"
+                className="mb-4 w-full border-b border-border"
+              >
                 <TabsTrigger value="login">Sign in</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
@@ -160,6 +186,7 @@ export function LoginPage() {
                       onChange={(e) => setLoginEmail(e.target.value)}
                     />
                   </div>
+
                   <div className="space-y-1.5">
                     <Label htmlFor="login-password">Password</Label>
                     <Input
@@ -172,7 +199,12 @@ export function LoginPage() {
                       onChange={(e) => setLoginPassword(e.target.value)}
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loginBusy}>
+
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={loginBusy}
+                  >
                     {loginBusy ? 'Signing in...' : 'Sign in'}
                   </Button>
                 </form>
@@ -186,11 +218,12 @@ export function LoginPage() {
                       id="reg-name"
                       type="text"
                       required
-                      placeholder="Amina Rahman"
+                      placeholder="Full name"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
                     />
                   </div>
+
                   <div className="space-y-1.5">
                     <Label htmlFor="reg-email">Email</Label>
                     <Input
@@ -203,6 +236,7 @@ export function LoginPage() {
                       onChange={(e) => setRegEmail(e.target.value)}
                     />
                   </div>
+
                   <div className="space-y-1.5">
                     <Label htmlFor="reg-password">Password</Label>
                     <Input
@@ -216,36 +250,17 @@ export function LoginPage() {
                       onChange={(e) => setRegPassword(e.target.value)}
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={regBusy}>
+
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={regBusy}
+                  >
                     {regBusy ? 'Creating account...' : 'Create patient account'}
                   </Button>
                 </form>
               </TabsContent>
             </Tabs>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-border shadow-none">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
-              Skip login (UI preview mode)
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Explore all screens with local in-memory sample data when the Spring Boot API is not running.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2">
-            {PREVIEW_ROLES.map((item) => (
-              <Button
-                key={item.role}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => enterPreview(item.role)}
-              >
-                {item.label}
-              </Button>
-            ))}
           </CardContent>
         </Card>
       </div>

@@ -1,5 +1,4 @@
-
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
@@ -7,7 +6,6 @@ import {
   CalendarDays,
   FileText,
   Home,
-  LogOut,
   Menu,
   Pill,
   Plus,
@@ -33,6 +31,11 @@ import { useAuth } from '@/context/AuthContext'
 import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
 import type { Role } from '@/types/hospital'
+import Logout from '@/pages/Logout'
+
+type FormSubmitEvent = Parameters<
+  NonNullable<ComponentProps<'form'>['onSubmit']>
+>[0]
 
 interface NavItem {
   to: string
@@ -131,8 +134,12 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ]
 
-export function AppShell({ children }: { children: ReactNode }) {
-  const { user, isPreview, enterPreview, signOut } = useAuth()
+export function AppShell({
+  children,
+}: {
+  children: ComponentProps<'div'>['children']
+}) {
+  const { user, isPreview, enterPreview } = useAuth()
 
   const location = useLocation()
   const navigate = useNavigate()
@@ -200,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   // Navigate to a module using its name or related keywords
-  function handleGlobalSearch(e: FormEvent<HTMLFormElement>) {
+  function handleGlobalSearch(e: FormSubmitEvent) {
     e.preventDefault()
 
     const query = searchText.trim().toLowerCase()
@@ -228,9 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       query.includes('staff')
     ) {
       destination = query.includes('user') ? '/users' : '/doctors'
-    } else if (
-      query.includes('patient')
-    ) {
+    } else if (query.includes('patient')) {
       destination = '/patients'
     } else if (
       query.includes('department') ||
@@ -270,7 +275,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   // Shared navigation used by desktop sidebar and mobile drawer
-  function NavigationContent({ onNavigate }: { onNavigate?: () => void }) {
+  function NavigationContent({
+    onNavigate,
+  }: {
+    onNavigate?: () => void
+  }) {
     return (
       <nav className="space-y-6" aria-label="Main navigation">
         {visibleSections.map((section) => (
@@ -377,6 +386,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
             </div>
           </div>
+
+          <div className="mt-3">
+            <Logout />
+          </div>
         </div>
       </aside>
 
@@ -423,10 +436,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
 
-                <div className="h-[calc(100%-76px)] overflow-y-auto px-4 py-7">
-                  <NavigationContent
-                    onNavigate={() => setMobileOpen(false)}
-                  />
+                <div className="flex h-[calc(100%-76px)] flex-col overflow-y-auto px-4 py-7">
+                  <div className="flex-1">
+                    <NavigationContent
+                      onNavigate={() => setMobileOpen(false)}
+                    />
+                  </div>
+
+                  <div className="mt-6 border-t border-white/10 pt-4">
+                    <Logout />
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
@@ -537,16 +556,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <Home className="size-4" />
                   <span>Visit Homepage</span>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem
-                  onClick={signOut}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <LogOut className="size-4" />
-                  <span>
-                    {isPreview ? 'Exit Preview' : 'Sign Out'}
-                  </span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

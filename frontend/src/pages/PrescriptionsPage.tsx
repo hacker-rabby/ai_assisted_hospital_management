@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from 'react'
 import { Eye, Pencil, Plus, Printer, Search, Trash2 } from 'lucide-react'
+
 import { toast } from 'sonner'
 
 import { PageHeader } from '@/components/PageHeader'
@@ -69,6 +77,9 @@ export function PrescriptionsPage() {
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState('')
 
+  const [error, setError] = useState('')
+  const [supportDataError, setSupportDataError] = useState('')
+
   const [viewing, setViewing] = useState<PrescriptionResponse | null>(null)
 
   const [formOpen, setFormOpen] = useState(false)
@@ -82,62 +93,75 @@ export function PrescriptionsPage() {
     { ...EMPTY_ITEM },
   ])
 
-  // Load prescriptions and, for doctors, supporting data
+  // Load prescriptions and supporting data
   const loadAll = useCallback(async () => {
     setLoading(true)
+    setError('')
+    setSupportDataError('')
 
     try {
-      const prescriptionPromise = prescriptionsApi.list()
-
       if (isDoctor) {
-        const [rxResult, patientResult, appointmentResult, recordResult] =
-          await Promise.allSettled([
-            prescriptionPromise,
-            patientsApi.list(),
-            appointmentsApi.list(),
-            medicalRecordsApi.list(),
-          ])
+        const [
+          rxResult,
+          patientResult,
+          appointmentResult,
+          recordResult,
+        ] = await Promise.allSettled([
+          prescriptionsApi.list(),
+          patientsApi.list(),
+          appointmentsApi.list(),
+          medicalRecordsApi.list(),
+        ])
 
-        if (rxResult.status === 'fulfilled') {
-          setPrescriptions(rxResult.value)
-        } else {
+        if (rxResult.status === 'rejected') {
           throw rxResult.reason
         }
+
+        setPrescriptions(rxResult.value)
+
+        const supportErrors: string[] = []
 
         if (patientResult.status === 'fulfilled') {
           setPatients(patientResult.value)
         } else {
           setPatients([])
-          toast.error('Failed to load patients.')
+          supportErrors.push('patients')
         }
 
         if (appointmentResult.status === 'fulfilled') {
           setAppointments(appointmentResult.value)
         } else {
           setAppointments([])
-          toast.error('Failed to load appointments.')
+          supportErrors.push('appointments')
         }
 
         if (recordResult.status === 'fulfilled') {
           setRecords(recordResult.value)
         } else {
           setRecords([])
-          toast.error('Failed to load medical records.')
+          supportErrors.push('medical records')
+        }
+
+        if (supportErrors.length > 0) {
+          setSupportDataError(
+            `Failed to load ${supportErrors.join(', ')}. Some prescription form options may be unavailable.`
+          )
         }
       } else {
-        const rxs = await prescriptionPromise
+        const rxs = await prescriptionsApi.list()
+
         setPrescriptions(rxs)
         setPatients([])
         setAppointments([])
         setRecords([])
       }
     } catch (err) {
-      toast.error(
+      setPrescriptions([])
+      setError(
         err instanceof Error
           ? err.message
           : 'Failed to load prescriptions.'
       )
-      setPrescriptions([])
     } finally {
       setLoading(false)
     }
@@ -246,8 +270,8 @@ export function PrescriptionsPage() {
   }
 
   // Create or update prescription
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  const handleSubmit: ComponentProps<'form'>['onSubmit'] = async (event) => {
+    event.preventDefault()
 
     if (!isDoctor) {
       toast.error('Only doctors can issue or update prescriptions.')
@@ -365,7 +389,7 @@ export function PrescriptionsPage() {
             <Button
               size="sm"
               onClick={openCreate}
-              disabled={patients.length === 0}
+              disabled={loading || patients.length === 0}
             >
               <Plus className="size-4" />
               <span>Issue prescription</span>
@@ -384,7 +408,7 @@ export function PrescriptionsPage() {
             placeholder="Search patient, doctor, or medicine..."
             className="bg-card pl-8"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(event) => setQuery(event.target.value)}
           />
         </div>
 
@@ -393,15 +417,46 @@ export function PrescriptionsPage() {
         </span>
       </div>
 
+      {/* Supporting data warning */}
+      {isDoctor && supportDataError && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
+          <p className="text-sm text-destructive">
+            {supportDataError}
+          </p>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void loadAll()}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
       {/* Prescription list */}
       <div className="rounded-lg border border-border bg-card">
         {loading ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
             Loading prescriptions...
           </div>
+        ) : error ? (
+          <div className="space-y-3 px-4 py-10 text-center">
+            <p className="text-sm text-destructive">{error}</p>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadAll()}
+            >
+              Retry
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No prescriptions found.
+            {query.trim()
+              ? 'No prescriptions match your search.'
+              : 'No prescriptions found.'}
           </div>
         ) : (
           <Table>
@@ -699,9 +754,9 @@ export function PrescriptionsPage() {
                         required
                         placeholder="Medicine name"
                         value={item.medicineName}
-                        onChange={(e) =>
+                        onChange={(event) =>
                           updateItem(index, {
-                            medicineName: e.target.value,
+                            medicineName: event.target.value,
                           })
                         }
                       />
@@ -715,8 +770,10 @@ export function PrescriptionsPage() {
                         required
                         placeholder="Dosage"
                         value={item.dosage}
-                        onChange={(e) =>
-                          updateItem(index, { dosage: e.target.value })
+                        onChange={(event) =>
+                          updateItem(index, {
+                            dosage: event.target.value,
+                          })
                         }
                       />
                     </div>
@@ -729,9 +786,9 @@ export function PrescriptionsPage() {
                         required
                         placeholder="Frequency"
                         value={item.frequency}
-                        onChange={(e) =>
+                        onChange={(event) =>
                           updateItem(index, {
-                            frequency: e.target.value,
+                            frequency: event.target.value,
                           })
                         }
                       />
@@ -745,8 +802,10 @@ export function PrescriptionsPage() {
                         required
                         placeholder="Duration"
                         value={item.duration}
-                        onChange={(e) =>
-                          updateItem(index, { duration: e.target.value })
+                        onChange={(event) =>
+                          updateItem(index, {
+                            duration: event.target.value,
+                          })
                         }
                       />
                     </div>
@@ -773,9 +832,9 @@ export function PrescriptionsPage() {
                       <Input
                         placeholder="Medicine instructions"
                         value={item.instructions}
-                        onChange={(e) =>
+                        onChange={(event) =>
                           updateItem(index, {
-                            instructions: e.target.value,
+                            instructions: event.target.value,
                           })
                         }
                       />
@@ -794,7 +853,7 @@ export function PrescriptionsPage() {
                 rows={3}
                 placeholder="Enter clinical notes related to this prescription..."
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(event) => setNotes(event.target.value)}
               />
             </div>
 

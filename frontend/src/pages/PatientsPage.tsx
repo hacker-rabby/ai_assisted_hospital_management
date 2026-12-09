@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+
+import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Droplet,
   FileText,
   Pencil,
   Pill,
   Plus,
   Search,
   Trash2,
-  UserCheck,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -52,14 +51,21 @@ import type {
 
 type GenderFilter = 'ALL' | Gender
 
+type FormSubmitEvent = Parameters<
+  NonNullable<ComponentProps<'form'>['onSubmit']>
+>[0]
+
 export function PatientsPage() {
   const { user } = useAuth()
+
   const canEdit = user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST'
   const canDelete = user?.role === 'ADMIN'
   const canViewChart = user?.role === 'ADMIN' || user?.role === 'DOCTOR'
 
   const [patients, setPatients] = useState<PatientResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
   const [query, setQuery] = useState('')
   const [genderFilter, setGenderFilter] = useState<GenderFilter>('ALL')
 
@@ -77,14 +83,22 @@ export function PatientsPage() {
   const [chartRecords, setChartRecords] = useState<MedicalRecordResponse[]>([])
   const [chartPrescriptions, setChartPrescriptions] = useState<PrescriptionResponse[]>([])
   const [chartLoading, setChartLoading] = useState(false)
+  const [chartError, setChartError] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
+    setError(null)
+
     try {
       const list = await patientsApi.list()
       setPatients(list)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load patients.')
+      const message =
+        err instanceof Error ? err.message : 'Failed to load patients.'
+
+      setPatients([])
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -96,25 +110,22 @@ export function PatientsPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
+
     return patients
-      .filter((p) => (genderFilter === 'ALL' ? true : p.gender === genderFilter))
-      .filter((p) => {
+      .filter((patient) =>
+        genderFilter === 'ALL' ? true : patient.gender === genderFilter,
+      )
+      .filter((patient) => {
         if (!q) return true
+
         return (
-          p.fullName.toLowerCase().includes(q) ||
-          p.email.toLowerCase().includes(q) ||
-          (p.phone ?? '').toLowerCase().includes(q) ||
-          (p.bloodGroup ?? '').toLowerCase().includes(q)
+          patient.fullName.toLowerCase().includes(q) ||
+          patient.email.toLowerCase().includes(q) ||
+          (patient.phone ?? '').toLowerCase().includes(q) ||
+          (patient.bloodGroup ?? '').toLowerCase().includes(q)
         )
       })
   }, [genderFilter, patients, query])
-
-  const stats = useMemo(() => {
-    const bloodTypes = new Set(patients.map((p) => p.bloodGroup).filter(Boolean)).size
-    const withPhone = patients.filter((p) => Boolean(p.phone)).length
-    const completeness = patients.length > 0 ? Math.round((withPhone / patients.length) * 100) : 100
-    return { bloodTypes, withPhone, completeness }
-  }, [patients])
 
   function openCreate() {
     setEditing(null)
@@ -140,26 +151,42 @@ export function PatientsPage() {
 
   async function openChart(patient: PatientResponse) {
     setChartPatient(patient)
+    setChartRecords([])
+    setChartPrescriptions([])
+    setChartError(null)
     setChartLoading(true)
+
     try {
-      const [recs, rxs] = await Promise.all([
-        medicalRecordsApi.listByPatient(patient.id).catch(() => []),
-        prescriptionsApi.listByPatient(patient.id).catch(() => []),
+      const [records, prescriptions] = await Promise.all([
+        medicalRecordsApi.listByPatient(patient.id),
+        prescriptionsApi.listByPatient(patient.id),
       ])
-      setChartRecords(recs)
-      setChartPrescriptions(rxs)
+
+      setChartRecords(records)
+      setChartPrescriptions(prescriptions)
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to load the patient chart.'
+
+      setChartError(message)
+      toast.error(message)
     } finally {
       setChartLoading(false)
     }
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormSubmitEvent) {
     e.preventDefault()
+
     if (!email.trim()) {
       toast.error('Patient account email is required.')
       return
     }
+
     setSaving(true)
+
     try {
       const payload = {
         email: email.trim(),
@@ -169,6 +196,7 @@ export function PatientsPage() {
         address: address.trim(),
         bloodGroup: bloodGroup.trim(),
       }
+
       if (editing) {
         await patientsApi.update(editing.id, payload)
         toast.success('Patient profile updated.')
@@ -176,31 +204,42 @@ export function PatientsPage() {
         await patientsApi.create(payload)
         toast.success('Patient profile created.')
       }
+
       setOpen(false)
-      void loadData()
+      await loadData()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save patient.')
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save patient.',
+      )
     } finally {
       setSaving(false)
     }
   }
 
   async function handleDelete(patient: PatientResponse) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${patient.fullName}'s patient profile?`,
+    )
+
+    if (!confirmed) return
+
     try {
       await patientsApi.remove(patient.id)
       toast.success(`Deleted ${patient.fullName}.`)
-      void loadData()
+      await loadData()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Cannot delete patient.')
+      toast.error(
+        err instanceof Error ? err.message : 'Cannot delete patient.',
+      )
     }
   }
 
   return (
     <div className="space-y-5 pb-6">
       <PageHero
-        pillLabel="Patient Registry · Active"
+        pillLabel="Patient Registry"
         title="Patients"
-        subtitle="Demographics, contact records, blood groups, and authorized clinical charts."
+        subtitle="Manage patient demographics, contact information, and authorized clinical charts."
         actions={
           <>
             {canViewChart && (
@@ -212,6 +251,7 @@ export function PatientsPage() {
                   <FileText className="size-3.5" />
                   <span>Medical Records</span>
                 </Link>
+
                 <Link
                   to="/prescriptions"
                   className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
@@ -221,6 +261,7 @@ export function PatientsPage() {
                 </Link>
               </>
             )}
+
             {canEdit && (
               <button
                 type="button"
@@ -235,44 +276,6 @@ export function PatientsPage() {
             )}
           </>
         }
-        kpis={[
-          {
-            label: 'Total Registered',
-            value: patients.length,
-            unit: 'profiles',
-            badge: 'Live registry',
-            badgeTone: 'positive',
-            icon: <Users className="size-3.5" />,
-            spark: [4, 5, 6, 5, 7, 8, 9, 10],
-          },
-          {
-            label: 'Filtered View',
-            value: filtered.length,
-            unit: 'matching',
-            badge: genderFilter === 'ALL' ? 'All genders' : formatGenderLabel(genderFilter),
-            badgeTone: 'neutral',
-            icon: <UserCheck className="size-3.5" />,
-            spark: [3, 4, 4, 6, 5, 7, 8, 8],
-          },
-          {
-            label: 'Blood Groups',
-            value: stats.bloodTypes,
-            unit: 'types recorded',
-            badge: 'Verified',
-            badgeTone: 'positive',
-            icon: <Droplet className="size-3.5" />,
-            spark: [2, 3, 3, 4, 4, 5, 5, 6],
-          },
-          {
-            label: 'Contact Coverage',
-            value: `${stats.completeness}%`,
-            unit: `${stats.withPhone} with phone`,
-            badge: 'Demographics',
-            badgeTone: 'neutral',
-            icon: <FileText className="size-3.5" />,
-            spark: [6, 7, 7, 8, 8, 9, 9, 10],
-          },
-        ]}
       />
 
       <section className="rounded-3xl border border-border bg-card p-5 shadow-xs">
@@ -281,34 +284,43 @@ export function PatientsPage() {
             <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
               <Users className="size-4" />
             </span>
+
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Patient Directory</h2>
+              <h2 className="text-sm font-semibold text-foreground">
+                Patient Directory
+              </h2>
+
               <p className="text-xs text-muted-foreground">
-                {filtered.length} registered patient{filtered.length === 1 ? '' : 's'}
+                {loading
+                  ? 'Loading patient information...'
+                  : `${filtered.length} matching patient${filtered.length === 1 ? '' : 's'}`}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex rounded-full bg-muted p-0.5 text-xs">
-              {(['ALL', 'FEMALE', 'MALE', 'OTHER'] as GenderFilter[]).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGenderFilter(g)}
-                  className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                    genderFilter === g
-                      ? 'bg-[#0f2a2e] text-white'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {g === 'ALL' ? 'All' : formatGenderLabel(g)}
-                </button>
-              ))}
+              {(['ALL', 'FEMALE', 'MALE', 'OTHER'] as GenderFilter[]).map(
+                (value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setGenderFilter(value)}
+                    className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                      genderFilter === value
+                        ? 'bg-[#0f2a2e] text-white'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {value === 'ALL' ? 'All' : formatGenderLabel(value)}
+                  </button>
+                ),
+              )}
             </div>
 
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+
               <input
                 type="search"
                 placeholder="Search name, email, blood..."
@@ -324,9 +336,24 @@ export function PatientsPage() {
           <div className="py-12 text-center text-sm text-muted-foreground">
             Loading patients...
           </div>
+        ) : error ? (
+          <div className="py-12 text-center">
+            <p className="text-sm text-destructive">{error}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => void loadData()}
+            >
+              Retry
+            </Button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
-            No patient profiles match the current filters.
+            {patients.length === 0
+              ? 'No patient profiles are currently available.'
+              : 'No patient profiles match the current filters.'}
           </div>
         ) : (
           <Table>
@@ -341,76 +368,95 @@ export function PatientsPage() {
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
-              {filtered.map((pt) => {
-                const initials = pt.fullName
+              {filtered.map((patient) => {
+                const initials = patient.fullName
                   .split(' ')
-                  .map((p) => p[0])
+                  .map((part) => part[0])
                   .join('')
                   .slice(0, 2)
                   .toUpperCase()
+
                 return (
-                  <TableRow key={pt.id}>
+                  <TableRow key={patient.id}>
                     <TableCell className="font-mono text-xs text-muted-foreground">
-                      #{pt.id}
+                      #{patient.id}
                     </TableCell>
+
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-primary">
                           {initials}
                         </span>
+
                         <div>
-                          <div className="font-medium text-foreground">{pt.fullName}</div>
-                          <div className="text-xs text-muted-foreground">{pt.email}</div>
+                          <div className="font-medium text-foreground">
+                            {patient.fullName}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {patient.email}
+                          </div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>{formatGenderLabel(pt.gender)}</TableCell>
-                    <TableCell className="font-mono text-xs tabular-nums">
-                      {formatDateOnly(pt.dateOfBirth)}
-                    </TableCell>
+
                     <TableCell>
-                      {pt.bloodGroup ? (
+                      {formatGenderLabel(patient.gender)}
+                    </TableCell>
+
+                    <TableCell className="font-mono text-xs tabular-nums">
+                      {formatDateOnly(patient.dateOfBirth)}
+                    </TableCell>
+
+                    <TableCell>
+                      {patient.bloodGroup ? (
                         <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-medium text-rose-700">
-                          {pt.bloodGroup}
+                          {patient.bloodGroup}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-xs text-muted-foreground">
+                          —
+                        </span>
                       )}
                     </TableCell>
+
                     <TableCell className="font-mono text-xs text-muted-foreground">
-                      {pt.phone || '—'}
+                      {patient.phone || '—'}
                     </TableCell>
+
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1.5">
                         {canViewChart && (
                           <button
                             type="button"
-                            onClick={() => openChart(pt)}
+                            onClick={() => void openChart(patient)}
                             className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
                           >
                             <FileText className="size-3" />
                             Chart
                           </button>
                         )}
+
                         {canEdit && (
                           <Button
                             variant="ghost"
                             size="icon-xs"
                             className="rounded-full"
-                            aria-label={`Edit ${pt.fullName}`}
-                            onClick={() => openEdit(pt)}
+                            aria-label={`Edit ${patient.fullName}`}
+                            onClick={() => openEdit(patient)}
                           >
                             <Pencil className="size-3.5" />
                           </Button>
                         )}
+
                         {canDelete && (
                           <Button
                             variant="ghost"
                             size="icon-xs"
                             className="rounded-full text-muted-foreground hover:text-destructive"
-                            aria-label={`Delete ${pt.fullName}`}
-                            onClick={() => handleDelete(pt)}
+                            aria-label={`Delete ${patient.fullName}`}
+                            onClick={() => void handleDelete(patient)}
                           >
                             <Trash2 className="size-3.5" />
                           </Button>
@@ -425,16 +471,19 @@ export function PatientsPage() {
         )}
       </section>
 
+      {/* Create / Edit Patient */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
               {editing ? 'Edit patient profile' : 'Register patient profile'}
             </DialogTitle>
+
             <DialogDescription>
               Link demographic details to an existing Patient user account email.
             </DialogDescription>
           </DialogHeader>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="pt-email">Patient account email</Label>
@@ -451,13 +500,19 @@ export function PatientsPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Gender</Label>
+
                 <Select
                   value={gender}
-                  onValueChange={(v) => setGender((v as Gender) ?? 'MALE')}
+                  onValueChange={(value) =>
+                    setGender((value as Gender) ?? 'MALE')
+                  }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue>{formatGenderLabel(gender)}</SelectValue>
+                    <SelectValue>
+                      {formatGenderLabel(gender)}
+                    </SelectValue>
                   </SelectTrigger>
+
                   <SelectContent>
                     <SelectItem value="MALE">Male</SelectItem>
                     <SelectItem value="FEMALE">Female</SelectItem>
@@ -482,11 +537,12 @@ export function PatientsPage() {
                 <Label htmlFor="pt-phone">Phone</Label>
                 <Input
                   id="pt-phone"
-                  placeholder="+1 555-0142"
+                  placeholder="Phone number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="pt-blood">Blood group</Label>
                 <Input
@@ -502,24 +558,34 @@ export function PatientsPage() {
               <Label htmlFor="pt-address">Address</Label>
               <Input
                 id="pt-address"
-                placeholder="142 Elm Street"
+                placeholder="Patient address"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
               />
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+              >
                 Cancel
               </Button>
+
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : editing ? 'Save changes' : 'Save profile'}
+                {saving
+                  ? 'Saving...'
+                  : editing
+                    ? 'Save changes'
+                    : 'Save profile'}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
+      {/* Patient Clinical Chart */}
       <Dialog
         open={Boolean(chartPatient)}
         onOpenChange={(next) => {
@@ -531,9 +597,15 @@ export function PatientsPage() {
             <DialogTitle>
               {chartPatient?.fullName} — Patient Chart (#{chartPatient?.id})
             </DialogTitle>
+
             <DialogDescription>
-              {chartPatient?.email} · {chartPatient ? formatGenderLabel(chartPatient.gender) : ''}{' '}
-              {chartPatient?.bloodGroup ? `· Blood ${chartPatient.bloodGroup}` : ''}
+              {chartPatient?.email} ·{' '}
+              {chartPatient
+                ? formatGenderLabel(chartPatient.gender)
+                : ''}
+              {chartPatient?.bloodGroup
+                ? ` · Blood ${chartPatient.bloodGroup}`
+                : ''}
             </DialogDescription>
           </DialogHeader>
 
@@ -541,40 +613,65 @@ export function PatientsPage() {
             <div className="py-8 text-center text-sm text-muted-foreground">
               Loading patient history...
             </div>
+          ) : chartError ? (
+            <div className="py-8 text-center">
+              <p className="text-sm text-destructive">{chartError}</p>
+              {chartPatient && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  onClick={() => void openChart(chartPatient)}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
           ) : (
             <Tabs defaultValue="records">
               <TabsList variant="line" className="border-b border-border">
                 <TabsTrigger value="records">
                   Medical records ({chartRecords.length})
                 </TabsTrigger>
+
                 <TabsTrigger value="prescriptions">
                   Prescriptions ({chartPrescriptions.length})
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="records" className="mt-3 max-h-80 space-y-3 overflow-y-auto">
+              <TabsContent
+                value="records"
+                className="mt-3 max-h-80 space-y-3 overflow-y-auto"
+              >
                 {chartRecords.length === 0 ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">
-                    No authorized medical records found for this patient.
+                    No medical records found for this patient.
                   </p>
                 ) : (
-                  chartRecords.map((rec) => (
+                  chartRecords.map((record) => (
                     <div
-                      key={rec.id}
+                      key={record.id}
                       className="rounded-2xl border border-border bg-muted/40 p-3.5 text-sm"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-foreground">{rec.diagnosis}</span>
+                        <span className="font-medium text-foreground">
+                          {record.diagnosis}
+                        </span>
+
                         <span className="font-mono text-xs text-muted-foreground">
-                          {formatDateTime(rec.createAt)}
+                          {formatDateTime(record.createAt)}
                         </span>
                       </div>
+
                       <div className="mt-1 text-xs text-muted-foreground">
-                        Dr. {rec.doctorName} ({rec.specialization})
+                        Dr. {record.doctorName} ({record.specialization})
                       </div>
-                      {rec.treatment && (
+
+                      {record.treatment && (
                         <p className="mt-2 text-xs text-foreground">
-                          <span className="font-medium">Treatment:</span> {rec.treatment}
+                          <span className="font-medium">Treatment:</span>{' '}
+                          {record.treatment}
                         </p>
                       )}
                     </div>
@@ -582,28 +679,38 @@ export function PatientsPage() {
                 )}
               </TabsContent>
 
-              <TabsContent value="prescriptions" className="mt-3 max-h-80 space-y-3 overflow-y-auto">
+              <TabsContent
+                value="prescriptions"
+                className="mt-3 max-h-80 space-y-3 overflow-y-auto"
+              >
                 {chartPrescriptions.length === 0 ? (
                   <p className="py-6 text-center text-sm text-muted-foreground">
                     No prescriptions found for this patient.
                   </p>
                 ) : (
-                  chartPrescriptions.map((rx) => (
+                  chartPrescriptions.map((prescription) => (
                     <div
-                      key={rx.id}
+                      key={prescription.id}
                       className="rounded-2xl border border-border bg-muted/40 p-3.5 text-sm"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-medium">Prescription #{rx.id}</span>
+                        <span className="font-medium">
+                          Prescription #{prescription.id}
+                        </span>
+
                         <span className="font-mono text-xs text-muted-foreground">
-                          {formatDateTime(rx.prescribedAt)}
+                          {formatDateTime(prescription.prescribedAt)}
                         </span>
                       </div>
+
                       <ul className="mt-2 space-y-1 text-xs text-foreground">
-                        {rx.items.map((item) => (
+                        {prescription.items.map((item) => (
                           <li key={item.id}>
-                            <span className="font-medium">{item.medicineName}</span> —{' '}
-                            {item.dosage}, {item.frequency} ({item.duration})
+                            <span className="font-medium">
+                              {item.medicineName}
+                            </span>{' '}
+                            — {item.dosage}, {item.frequency} (
+                            {item.duration})
                           </li>
                         ))}
                       </ul>
