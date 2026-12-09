@@ -340,7 +340,7 @@ export function AppointmentsPage() {
                       {appt.departmentName}
                     </span>
                   </TableCell>
-                  <TableCell className="max-w-[220px] truncate text-muted-foreground">
+                  <TableCell className="max-w-55 truncate text-muted-foreground">
                     {appt.reason}
                   </TableCell>
                   <TableCell>

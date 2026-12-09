@@ -209,3 +209,48 @@ export interface HealthResponse {
   status: string
   message: string
 }
+
+export type BillingStatus = 'PENDING' | 'PARTIAL' | 'PAID' | 'CANCELLED'
+
+export type PaymentMethod =
+  | 'CASH'
+  | 'CARD'
+  | 'BKASH'
+  | 'NAGAD'
+  | 'BANK_TRANSFER'
+
+export interface BillingRequest {
+  patientId: number
+  appointmentId: number | null
+  totalAmount: number
+  description: string
+}
+
+export interface PaymentRequest {
+  amount: number
+  method: PaymentMethod
+  transactionReference: string | null
+}
+
+export interface PaymentResponse {
+  id: number
+  amount: number
+  method: PaymentMethod
+  transactionReference: string | null
+  paymentDate: string
+}
+
+export interface BillingResponse {
+  id: number
+  patientId: number
+  patientName: string
+  patientEmail: string
+  appointmentId: number | null
+  totalAmount: number
+  paidAmount: number
+  dueAmount: number
+  description: string | null
+  status: BillingStatus
+  createdAt: string
+  payments: PaymentResponse[]
+}

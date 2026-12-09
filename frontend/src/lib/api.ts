@@ -23,6 +23,9 @@ import type {
   RegisterRequest,
   RegisterResponse,
   Role,
+  BillingRequest,
+  BillingResponse,
+  PaymentRequest,
 } from '@/types/hospital'
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? ''
@@ -334,4 +337,33 @@ export const prescriptionsApi = {
           method: 'PUT',
           body: JSON.stringify(payload),
         }),
+}
+
+
+export const billingApi = {
+  list: () =>
+    request<BillingResponse[]>('/api/billings'),
+
+  getById: (id: number) =>
+    request<BillingResponse>(`/api/billings/${id}`),
+
+  create: (payload: BillingRequest) =>
+    request<BillingResponse>('/api/billings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  addPayment: (id: number, payload: PaymentRequest) =>
+    request<BillingResponse>(`/api/billings/${id}/payments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  cancel: (id: number) =>
+    request<BillingResponse>(`/api/billings/${id}/cancel`, {
+      method: 'PUT',
+    }),
+
+  myBills: () =>
+    request<BillingResponse[]>('/api/billings/my'),
 }
