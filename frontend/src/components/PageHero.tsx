@@ -1,6 +1,5 @@
 
 import type { ReactNode } from 'react'
-import { MiniSparkBars } from '@/components/OverviewCharts'
 
 export interface HeroKpiItem {
   label: string
@@ -99,7 +98,6 @@ export function PageHero({
                     )}
                   </div>
 
-                  <MiniSparkBars values={kpi.spark} />
                 </div>
               </div>
             )

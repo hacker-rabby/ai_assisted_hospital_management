@@ -23,6 +23,7 @@ import type {
   RegisterRequest,
   RegisterResponse,
   Role,
+  ReceptionistDashboardResponse,
   BillingRequest,
   BillingResponse,
   PaymentRequest,
@@ -152,12 +153,17 @@ export const authApi = {
 }
 
 export const dashboardApi = {
-  admin: async () =>
-    isPreview() ? mockStore.adminDashboard() : request<AdminDashboardResponse>('/api/dashboard/admin'),
-  doctor: async () =>
-    isPreview() ? mockStore.doctorDashboard() : request<DoctorDashboardResponse>('/api/dashboard/doctor'),
-  patient: async () =>
-    isPreview() ? mockStore.patientDashboard() : request<PatientDashboardResponse>('/api/dashboard/patient'),
+  admin: () =>
+    request<AdminDashboardResponse>('/api/dashboard/admin'),
+
+  doctor: () =>
+    request<DoctorDashboardResponse>('/api/dashboard/doctor'),
+
+  patient: () =>
+    request<PatientDashboardResponse>('/api/dashboard/patient'),
+
+  receptionist: () =>
+    request<ReceptionistDashboardResponse>('/api/dashboard/receptionist'),
 }
 
 export const adminUsersApi = {

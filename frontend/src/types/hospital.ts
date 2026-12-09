@@ -205,6 +205,14 @@ export interface PatientDashboardResponse {
   totalPrescriptions: number
 }
 
+export interface ReceptionistDashboardResponse {
+  totalPatients: number
+  totalDoctors: number
+  totalAppointments: number
+  totalDepartments: number
+  todayAppointments: number
+}
+
 export interface HealthResponse {
   status: string
   message: string

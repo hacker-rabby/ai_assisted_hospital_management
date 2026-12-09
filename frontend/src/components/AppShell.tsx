@@ -1,13 +1,14 @@
+
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
-  Bell,
   Building2,
-  CalendarClock,
+  CalendarDays,
   FileText,
   Home,
   LogOut,
+  Menu,
   Pill,
   Plus,
   Receipt,
@@ -33,97 +34,101 @@ import { healthApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
 import type { Role } from '@/types/hospital'
 
-interface PrimaryNavItem {
+interface NavItem {
   to: string
   label: string
   icon: typeof Home
   roles: Role[]
-  matchPrefixes: string[]
 }
 
-interface SecondaryNavItem {
-  to: string
-  label: string
-  icon: typeof FileText
-  roles: Role[]
+interface NavSection {
+  title: string
+  items: NavItem[]
 }
-
-const PRIMARY_NAV: PrimaryNavItem[] = [
-  {
-    to: '/overview',
-    label: 'Overview',
-    icon: Home,
-    roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT'],
-    matchPrefixes: ['/overview'],
-  },
-  {
-    to: '/patients',
-    label: 'Patients',
-    icon: Users,
-    roles: ['ADMIN', 'RECEPTIONIST', 'DOCTOR'],
-    matchPrefixes: ['/patients', '/records', '/prescriptions'],
-  },
-  {
-    to: '/appointments',
-    label: 'Schedule',
-    icon: CalendarClock,
-    roles: ['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'PATIENT'],
-    matchPrefixes: ['/appointments'],
-  },
-  {
-    to: '/departments',
-    label: 'Facilities',
-    icon: Building2,
-    roles: ['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'PATIENT'],
-    matchPrefixes: ['/departments', '/billing', '/assistant'],
-  },
-  {
-    to: '/doctors',
-    label: 'Staff',
-    icon: ShieldCheck,
-    roles: ['ADMIN', 'RECEPTIONIST', 'DOCTOR', 'PATIENT'],
-    matchPrefixes: ['/doctors', '/users'],
-  },
-]
-
-const SECONDARY_LINKS: SecondaryNavItem[] = [
-  {
-    to: '/records',
-    label: 'Medical Records',
-    icon: FileText,
-    roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
-  },
-  {
-    to: '/prescriptions',
-    label: 'Prescriptions',
-    icon: Pill,
-    roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
-  },
-  {
-    to: '/billing',
-    label: 'Billing',
-    icon: Receipt,
-    roles: ['ADMIN', 'RECEPTIONIST', 'PATIENT'],
-  },
-  {
-    to: '/assistant',
-    label: 'Clinical Assistant',
-    icon: Sparkles,
-    roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PATIENT'],
-  },
-  {
-    to: '/users',
-    label: 'Staff & Access',
-    icon: ShieldCheck,
-    roles: ['ADMIN'],
-  },
-]
 
 const ALL_ROLES: Role[] = [
   'ADMIN',
   'DOCTOR',
   'RECEPTIONIST',
   'PATIENT',
+]
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Main',
+    items: [
+      {
+        to: '/overview',
+        label: 'Dashboard',
+        icon: Home,
+        roles: ALL_ROLES,
+      },
+      {
+        to: '/appointments',
+        label: 'Appointments',
+        icon: CalendarDays,
+        roles: ALL_ROLES,
+      },
+      {
+        to: '/patients',
+        label: 'Patients',
+        icon: Users,
+        roles: ['ADMIN', 'RECEPTIONIST', 'DOCTOR'],
+      },
+      {
+        to: '/doctors',
+        label: 'Doctors',
+        icon: ShieldCheck,
+        roles: ALL_ROLES,
+      },
+      {
+        to: '/departments',
+        label: 'Departments',
+        icon: Building2,
+        roles: ALL_ROLES,
+      },
+    ],
+  },
+  {
+    title: 'Clinical',
+    items: [
+      {
+        to: '/records',
+        label: 'Medical Records',
+        icon: FileText,
+        roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
+      },
+      {
+        to: '/prescriptions',
+        label: 'Prescriptions',
+        icon: Pill,
+        roles: ['ADMIN', 'DOCTOR', 'PATIENT'],
+      },
+      {
+        to: '/assistant',
+        label: 'AI Clinical Assistant',
+        icon: Sparkles,
+        roles: ALL_ROLES,
+      },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      {
+        to: '/billing',
+        label: 'Billing & Payments',
+        icon: Receipt,
+        roles: ['ADMIN', 'RECEPTIONIST', 'PATIENT'],
+      },
+      {
+        to: '/users',
+        label: 'Staff & Users',
+        icon: ShieldCheck,
+        roles: ['ADMIN'],
+      },
+    ],
+  },
 ]
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -163,42 +168,38 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [isPreview])
 
-  // Stop rendering when the user is not authenticated
   if (!user) {
     return null
   }
 
-  // TypeScript now knows currentUser cannot be null
   const currentUser = user
 
-  const primaryItems = PRIMARY_NAV.filter((item) =>
-    item.roles.includes(currentUser.role),
-  )
+  // Filter navigation according to the logged-in user's role
+  const visibleSections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) =>
+      item.roles.includes(currentUser.role),
+    ),
+  })).filter((section) => section.items.length > 0)
 
-  const secondaryItems = SECONDARY_LINKS.filter((item) =>
-    item.roles.includes(currentUser.role),
-  )
-
-  // Generate user initials
   const initials = currentUser.email
     .split('@')[0]
     .slice(0, 2)
     .toUpperCase()
 
-  // Determine active navigation item
-  function isItemActive(item: PrimaryNavItem): boolean {
+  // Determine whether a navigation item is active
+  function isItemActive(item: NavItem): boolean {
     if (item.to === '/overview') {
       return location.pathname === '/overview'
     }
 
-    return item.matchPrefixes.some(
-      (prefix) =>
-        prefix !== '/overview' &&
-        location.pathname.startsWith(prefix),
+    return (
+      location.pathname === item.to ||
+      location.pathname.startsWith(`${item.to}/`)
     )
   }
 
-  // Global search navigation
+  // Navigate to a module using its name or related keywords
   function handleGlobalSearch(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -206,62 +207,187 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     if (!query) return
 
-    if (
-      query.includes('rx') ||
+    let destination: string | null = null
+
+    if (query.includes('record') || query.includes('diagnos')) {
+      destination = '/records'
+    } else if (
       query.includes('presc') ||
-      query.includes('med')
+      query.includes('medication') ||
+      query === 'rx'
     ) {
-      navigate('/prescriptions')
+      destination = '/prescriptions'
     } else if (
-      query.includes('record') ||
-      query.includes('diag')
+      query.includes('appointment') ||
+      query.includes('schedule') ||
+      query.includes('booking')
     ) {
-      navigate('/records')
+      destination = '/appointments'
     } else if (
-      query.includes('doc') ||
+      query.includes('doctor') ||
       query.includes('staff')
     ) {
-      navigate('/doctors')
+      destination = query.includes('user') ? '/users' : '/doctors'
     } else if (
-      query.includes('dept') ||
-      query.includes('ward') ||
-      query.includes('room')
+      query.includes('patient')
     ) {
-      navigate('/departments')
+      destination = '/patients'
+    } else if (
+      query.includes('department') ||
+      query.includes('facility') ||
+      query.includes('ward')
+    ) {
+      destination = '/departments'
     } else if (
       query.includes('bill') ||
-      query.includes('inv')
+      query.includes('payment') ||
+      query.includes('invoice')
     ) {
-      navigate('/billing')
+      destination = '/billing'
     } else if (
-      query.includes('sched') ||
-      query.includes('appt')
+      query.includes('assistant') ||
+      query.includes('clinical')
     ) {
-      navigate('/appointments')
+      destination = '/assistant'
     } else if (
-      ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(
-        currentUser.role,
+      query.includes('dashboard') ||
+      query.includes('overview')
+    ) {
+      destination = '/overview'
+    }
+
+    if (destination) {
+      const hasAccess = visibleSections.some((section) =>
+        section.items.some((item) => item.to === destination),
       )
-    ) {
-      navigate('/patients')
-    } else {
-      navigate('/assistant')
+
+      if (hasAccess) {
+        navigate(destination)
+      }
     }
 
     setSearchText('')
   }
 
+  // Shared navigation used by desktop sidebar and mobile drawer
+  function NavigationContent({ onNavigate }: { onNavigate?: () => void }) {
+    return (
+      <nav className="space-y-6" aria-label="Main navigation">
+        {visibleSections.map((section) => (
+          <div key={section.title}>
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              {section.title}
+            </p>
+
+            <div className="space-y-1">
+              {section.items.map((item) => {
+                const Icon = item.icon
+                const active = isItemActive(item)
+
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                      active
+                        ? 'bg-white text-[#123B45] shadow-sm'
+                        : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Icon
+                      className={`size-[18px] shrink-0 ${
+                        active
+                          ? 'text-[#123B45]'
+                          : 'text-white/65 group-hover:text-white'
+                      }`}
+                    />
+
+                    <span>{item.label}</span>
+                  </NavLink>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+    )
+  }
+
   return (
-    <div className="min-h-screen bg-[#D9EAD3] text-[#19343A]">
+    <div className="flex min-h-screen bg-[#F3F7F5] text-[#19343A]">
 
-      {/* Main Header */}
-      <div className="bg-[#123B45]">
+      {/* Desktop Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col bg-[#123B45] text-white lg:flex">
 
-        <header className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-4 px-4 lg:px-8">
+        {/* Brand */}
+        <NavLink
+          to="/overview"
+          className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/10 px-6"
+        >
+          <div className="flex size-10 items-center justify-center rounded-xl bg-white text-[#123B45]">
+            <Plus className="size-6 stroke-[2.6]" />
+          </div>
 
-          {/* Left: Logo and Mobile Navigation */}
-          <div className="flex items-center gap-3">
+          <div>
+            <p className="text-lg font-bold tracking-tight">
+              Wardline
+            </p>
 
+            <p className="text-[9px] font-medium tracking-[0.2em] text-white/55">
+              HOSPITAL MANAGEMENT
+            </p>
+          </div>
+        </NavLink>
+
+        {/* Navigation */}
+        <div className="flex-1 overflow-y-auto px-4 py-7">
+          <NavigationContent />
+        </div>
+
+        {/* Sidebar Footer */}
+        <div className="shrink-0 border-t border-white/10 p-4">
+          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-3">
+            <Activity
+              className={`size-4 shrink-0 ${
+                apiHealthy === true
+                  ? 'text-emerald-400'
+                  : apiHealthy === false
+                    ? 'text-rose-400'
+                    : 'text-white/50'
+              }`}
+            />
+
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-white/90">
+                {isPreview
+                  ? 'Preview mode'
+                  : apiHealthy === true
+                    ? 'Backend connected'
+                    : apiHealthy === false
+                      ? 'Backend unavailable'
+                      : 'Connecting to backend'}
+              </p>
+
+              <p className="text-[10px] text-white/45">
+                {isPreview
+                  ? 'Using preview access'
+                  : 'Spring Boot API status'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Application Area */}
+      <div className="flex min-w-0 flex-1 flex-col lg:ml-[260px]">
+
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-3 border-b border-[#DCE7E2] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+
+          {/* Mobile Brand and Navigation */}
+          <div className="flex items-center gap-3 lg:hidden">
             <Sheet
               open={mobileOpen}
               onOpenChange={setMobileOpen}
@@ -271,210 +397,84 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     aria-label="Open navigation"
-                    className="flex size-9 items-center justify-center rounded-full border border-white/30 text-white transition-colors hover:bg-white/15 lg:hidden"
+                    className="flex size-10 items-center justify-center rounded-xl border border-[#DCE7E2] text-[#19343A] transition-colors hover:bg-[#F3F7F5]"
                   />
                 }
               >
-                <span className="text-lg">☰</span>
+                <Menu className="size-5" />
               </SheetTrigger>
 
               <SheetContent
                 side="left"
-                className="w-[280px] border-none bg-[#0e343a] p-4 text-white"
+                className="w-[280px] border-none bg-[#123B45] p-0 text-white"
               >
-                <div className="mb-6 flex items-center gap-2.5">
-
-                  <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#0e343a]">
-                    <Plus className="size-4 stroke-[2.5]" />
-                  </div>
-
-                  <div>
-                    <div className="text-sm font-semibold">
-                      Wardline
+                <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-white text-[#123B45]">
+                      <Plus className="size-5 stroke-[2.6]" />
                     </div>
 
-                    <div className="text-[9px] tracking-widest text-white/65">
-                      HOSPITAL OS
+                    <div>
+                      <p className="font-bold">Wardline</p>
+                      <p className="text-[9px] tracking-[0.18em] text-white/55">
+                        HOSPITAL MANAGEMENT
+                      </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Primary Navigation */}
-                <nav className="space-y-1">
-
-                  {primaryItems.map((item) => {
-                    const Icon = item.icon
-                    const active = isItemActive(item)
-
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-                          active
-                            ? 'bg-white font-semibold text-[#123B45]'
-                            : 'text-white/85 hover:bg-white/15 hover:text-white'
-                        }`}
-                      >
-                        <Icon className="size-4" />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    )
-                  })}
-
-                  <div className="my-3 border-t border-white/20 pt-3 text-[11px] uppercase tracking-wider text-white/60">
-                    Clinical &amp; Operations
-                  </div>
-
-                  {/* Secondary Navigation */}
-                  {secondaryItems.map((item) => {
-                    const Icon = item.icon
-
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setMobileOpen(false)}
-                        className={({ isActive }) =>
-                          `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-                            isActive
-                              ? 'bg-white font-semibold text-[#123B45]'
-                              : 'text-white/85 hover:bg-white/15 hover:text-white'
-                          }`
-                        }
-                      >
-                        <Icon className="size-4" />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    )
-                  })}
-
-                </nav>
+                <div className="h-[calc(100%-76px)] overflow-y-auto px-4 py-7">
+                  <NavigationContent
+                    onNavigate={() => setMobileOpen(false)}
+                  />
+                </div>
               </SheetContent>
             </Sheet>
 
-            {/* Logo */}
             <NavLink
               to="/overview"
-              className="flex items-center gap-2.5 text-white"
+              className="flex items-center gap-2 font-bold tracking-tight"
             >
-              <div className="flex size-8 items-center justify-center rounded-full bg-white text-[#123B45]">
-                <Plus className="size-4 stroke-[2.6]" />
+              <div className="flex size-8 items-center justify-center rounded-lg bg-[#123B45] text-white">
+                <Plus className="size-5" />
               </div>
 
-              <div className="leading-none">
-                <div className="text-sm font-semibold tracking-tight">
-                  Wardline
-                </div>
-
-                <div className="mt-0.5 text-[9px] tracking-[0.14em] text-white/70">
-                  HOSPITAL OS
-                </div>
-              </div>
+              Wardline
             </NavLink>
           </div>
 
-          {/* Desktop Primary Navigation */}
-          <nav
-            className="hidden items-center gap-1 rounded-xl border border-white/20 bg-[#0D3038] p-1.5 shadow-md lg:flex"
-            aria-label="Primary"
-          >
-            {primaryItems.map((item) => {
-              const Icon = item.icon
-              const active = isItemActive(item)
+          {/* Desktop Header Context */}
+          <div className="hidden min-w-0 lg:block">
+            <p className="text-sm font-semibold text-[#19343A]">
+              {visibleSections
+                .flatMap((section) => section.items)
+                .find((item) => isItemActive(item))?.label ?? 'Wardline'}
+            </p>
 
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-                    active
-                      ? 'bg-white text-[#123B45] shadow-sm'
-                      : 'text-white hover:bg-white/15 hover:text-white'
-                  }`}
-                >
-                  {active && <Icon className="size-3.5" />}
-                  <span>{item.label}</span>
-                </NavLink>
-              )
-            })}
-          </nav>
+            <p className="text-xs text-muted-foreground">
+              Hospital Management System
+            </p>
+          </div>
 
-          {/* Right Side: Search, Alerts and User Menu */}
-          <div className="flex items-center gap-2">
+          {/* Header Actions */}
+          <div className="ml-auto flex items-center gap-3">
 
-            {/* Global Search */}
+            {/* Module Navigation Search */}
             <form
               onSubmit={handleGlobalSearch}
-              className="relative hidden md:block"
+              className="relative hidden sm:block"
             >
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-white/75" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
 
               <input
                 type="search"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search patients, staff, rooms..."
-                className="h-9 w-52 rounded-lg border border-white/25 bg-white/10 pr-3 pl-8 text-sm text-white placeholder:text-white/70 transition-colors focus:border-white focus:bg-white/15 focus:outline-none lg:w-60"
+                placeholder="Find a module..."
+                aria-label="Find a module"
+                className="h-10 w-48 rounded-xl border border-[#DCE7E2] bg-[#F8FAF9] pl-9 pr-3 text-sm text-[#19343A] outline-none transition-colors placeholder:text-muted-foreground focus:border-[#438B7B] focus:ring-2 focus:ring-[#438B7B]/10 lg:w-64"
               />
             </form>
-
-            {/* Notifications */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label="Clinical alerts and status"
-                    className="relative flex size-9 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20"
-                  />
-                }
-              >
-                <Bell className="size-4" />
-
-                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-rose-400" />
-              </DropdownMenuTrigger>
-
-              <DropdownMenuContent
-                align="end"
-                className="w-72"
-              >
-                <DropdownMenuLabel className="flex items-center justify-between text-xs">
-                  <span>Ward Alerts &amp; Status</span>
-
-                  <span className="flex items-center gap-1 font-normal text-muted-foreground">
-                    <Activity className="size-3 text-primary" />
-
-                    {isPreview
-                      ? 'Preview'
-                      : apiHealthy === true
-                        ? 'API Online'
-                        : apiHealthy === false
-                          ? 'API Offline'
-                          : 'Checking API'}
-                  </span>
-                </DropdownMenuLabel>
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuItem
-                  onClick={() => navigate('/overview')}
-                >
-                  <span className="text-xs">
-                    2 critical patients flagged for ICU bed assignment
-                  </span>
-                </DropdownMenuItem>
-
-                <DropdownMenuItem
-                  onClick={() => navigate('/prescriptions')}
-                >
-                  <span className="text-xs">
-                    3 critical medications running low
-                  </span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
 
             {/* User Menu */}
             <DropdownMenu>
@@ -482,8 +482,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 render={
                   <button
                     type="button"
-                    aria-label="User menu"
-                    className="flex size-9 items-center justify-center rounded-full border border-white/30 bg-white/20 text-xs font-bold text-white transition-colors hover:bg-white/30"
+                    aria-label="Open user menu"
+                    className="flex size-10 items-center justify-center rounded-full bg-[#123B45] text-xs font-bold text-white transition-colors hover:bg-[#1B5661]"
                   />
                 }
               >
@@ -492,44 +492,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               <DropdownMenuContent
                 align="end"
-                className="w-60"
+                className="w-64"
               >
                 <DropdownMenuLabel className="font-normal">
-                  <div className="truncate text-xs font-medium text-foreground">
+                  <p className="truncate text-xs font-semibold text-foreground">
                     {currentUser.email}
-                  </div>
+                  </p>
 
-                  <div className="text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {formatRoleLabel(currentUser.role)}
                     {isPreview ? ' · Preview mode' : ''}
-                  </div>
+                  </p>
                 </DropdownMenuLabel>
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuLabel className="text-[11px] text-muted-foreground">
-                  Clinical Modules
-                </DropdownMenuLabel>
-
-                {secondaryItems.map((item) => {
-                  const Icon = item.icon
-
-                  return (
-                    <DropdownMenuItem
-                      key={item.to}
-                      onClick={() => navigate(item.to)}
-                    >
-                      <Icon className="size-3.5" />
-                      <span>{item.label}</span>
-                    </DropdownMenuItem>
-                  )
-                })}
-
                 {/* Preview Role Switching */}
                 {isPreview && (
                   <>
-                    <DropdownMenuSeparator />
-
                     <DropdownMenuLabel className="text-[11px] text-muted-foreground">
                       Switch preview role
                     </DropdownMenuLabel>
@@ -544,76 +524,40 @@ export function AppShell({ children }: { children: ReactNode }) {
                             : ''
                         }
                       >
-                        <span>{formatRoleLabel(role)}</span>
+                        {formatRoleLabel(role)}
                       </DropdownMenuItem>
                     ))}
+
+                    <DropdownMenuSeparator />
                   </>
                 )}
-
-                <DropdownMenuSeparator />
 
                 <DropdownMenuItem
                   onClick={() => navigate('/')}
                 >
                   <Home className="size-4" />
-                  <span>Homepage</span>
+                  <span>Visit Homepage</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
                   onClick={signOut}
-                  className="text-destructive"
+                  className="text-destructive focus:text-destructive"
                 >
                   <LogOut className="size-4" />
                   <span>
-                    {isPreview ? 'Exit preview' : 'Sign out'}
+                    {isPreview ? 'Exit Preview' : 'Sign Out'}
                   </span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-
           </div>
         </header>
+
+        {/* Page Content */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
       </div>
-
-      {/* Backend API Status */}
-      <div className="mx-auto flex w-full max-w-[1320px] items-center justify-end px-4 pt-3 lg:px-8">
-        <div
-          className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground"
-          title={
-            apiHealthy === true
-              ? 'Spring Boot API reachable'
-              : apiHealthy === false
-                ? 'Spring Boot API offline'
-                : 'Checking Spring Boot API'
-          }
-        >
-          <Activity
-            className={`size-3.5 ${
-              apiHealthy === true
-                ? 'text-primary'
-                : apiHealthy === false
-                  ? 'text-destructive'
-                  : 'text-muted-foreground'
-            }`}
-          />
-
-          <span>
-            {isPreview
-              ? 'Preview mode'
-              : apiHealthy === true
-                ? 'API connected'
-                : apiHealthy === false
-                  ? 'API offline'
-                  : 'Checking API'}
-          </span>
-        </div>
-      </div>
-
-      {/* Page Content */}
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 lg:px-8">
-        {children}
-      </main>
-
     </div>
   )
 }
