@@ -1,8 +1,9 @@
 
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Activity, ArrowLeft, ClipboardList } from 'lucide-react'
 import { toast } from 'sonner'
+
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -21,10 +22,20 @@ type FormSubmitEvent = Parameters<
   NonNullable<React.ComponentProps<'form'>['onSubmit']>
 >[0]
 
+type LoginLocationState = {
+  tab?: 'login' | 'register'
+}
+
 export function LoginPage() {
   const { signIn, register } = useAuth()
+  const location = useLocation()
 
-  const [tab, setTab] = useState<'login' | 'register'>('login')
+  const locationState = location.state as LoginLocationState | null
+
+  const [tab, setTab] = useState<'login' | 'register'>(
+    locationState?.tab === 'register' ? 'register' : 'login',
+  )
+
   const [apiUp, setApiUp] = useState<boolean | null>(null)
 
   const [loginEmail, setLoginEmail] = useState('')
@@ -74,7 +85,7 @@ export function LoginPage() {
 
     if (!regName.trim() || !regEmail.trim() || regPassword.length < 8) {
       toast.error(
-        'Enter your name, a valid email, and a password of at least 8 characters.'
+        'Enter your name, a valid email, and a password of at least 8 characters.',
       )
       return
     }
@@ -132,6 +143,7 @@ export function LoginPage() {
                     : 'text-muted-foreground'
               }`}
             />
+
             <span>
               {apiUp === true
                 ? 'API online'

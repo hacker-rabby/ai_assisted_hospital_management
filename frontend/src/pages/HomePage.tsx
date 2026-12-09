@@ -134,7 +134,6 @@ export default function HomePage() {
   }, [])
 
   const handleStageCta = (stageId: number) => {
-    // Protected homepage features require authentication.
     if (!isLoggedIn) return
 
     switch (stageId) {
@@ -201,7 +200,8 @@ export default function HomePage() {
             </Link>
 
             <Link
-              to="/register"
+              to="/login"
+              state={{ tab: 'register' }}
               className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-teal-300"
             >
               Sign Up
