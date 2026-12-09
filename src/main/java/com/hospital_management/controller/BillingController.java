@@ -28,6 +28,28 @@ public class BillingController {
         return billingService.createBilling(request);
     }
 
+     // Get invoice details by ID
+    // Admin and receptionist can view any invoice.
+    // Patient can view only their own invoice.
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST', 'PATIENT')")
+    public BillingResponse getBillingById(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        boolean staff = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN") ||
+                                authority.getAuthority().equals("ROLE_RECEPTIONIST")
+                );
+
+        return billingService.getBillingById(
+                id,
+                authentication.getName(),
+                staff
+        );
+    }
+
     // Admin and receptionist can view all invoice
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'RECEPTIONIST')")
