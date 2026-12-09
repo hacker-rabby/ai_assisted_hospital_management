@@ -58,10 +58,10 @@ export function PageHero({
           {kpis.map((kpi) => {
             const badgeStyle =
               kpi.badgeTone === 'danger'
-                ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                ? 'border border-rose-200 bg-rose-100 text-rose-700'
                 : kpi.badgeTone === 'neutral'
-                  ? 'bg-slate-100 text-slate-700 border border-slate-200'
-                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  ? 'border border-slate-200 bg-slate-100 text-slate-700'
+                  : 'border border-emerald-200 bg-emerald-100 text-emerald-800'
 
             return (
               <div
@@ -73,6 +73,7 @@ export function PageHero({
                     <span className="flex size-7 items-center justify-center rounded-lg bg-[#DCEBD9] text-[#176B57]">
                       {kpi.icon}
                     </span>
+
                     <span>{kpi.label}</span>
                   </div>
 
@@ -85,19 +86,16 @@ export function PageHero({
                   )}
                 </div>
 
-                <div className="mt-3 flex items-end justify-between gap-2">
-                  <div>
-                    <span className="text-2xl font-bold tabular-nums text-[#193F32]">
-                      {kpi.value}
+                <div className="mt-3">
+                  <span className="text-2xl font-bold tabular-nums text-[#193F32]">
+                    {kpi.value}
+                  </span>
+
+                  {kpi.unit && (
+                    <span className="ml-1.5 text-xs text-[#64796B]">
+                      {kpi.unit}
                     </span>
-
-                    {kpi.unit && (
-                      <span className="ml-1.5 text-xs text-[#64796B]">
-                        {kpi.unit}
-                      </span>
-                    )}
-                  </div>
-
+                  )}
                 </div>
               </div>
             )

@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+
+import { useCallback, useEffect, useState, type ComponentProps } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Activity,
-  BedDouble,
   Building2,
-  HeartPulse,
   Pencil,
   Plus,
   Receipt,
@@ -12,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
+
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,21 +36,21 @@ import { useAuth } from '@/context/AuthContext'
 import { departmentsApi, doctorsApi } from '@/lib/api'
 import type { DepartmentResponse, DoctorResponse } from '@/types/hospital'
 
-const WARD_ALLOCATION = [
-  { name: 'General Inpatient Wards', used: 980, total: 1200, color: '#14b8a6' },
-  { name: 'Intensive Care (ICU)', used: 35, total: 40, color: '#a855f7' },
-  { name: 'Emergency & Observation', used: 145, total: 190, color: '#38bdf8' },
-  { name: 'Surgical & Recovery', used: 84, total: 126, color: '#34d399' },
-]
-
 export function DepartmentsPage() {
   const { user } = useAuth()
+
   const isAdmin = user?.role === 'ADMIN'
-  const canSeeBilling = user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST' || user?.role === 'PATIENT'
+  const canSeeBilling =
+    user?.role === 'ADMIN' ||
+    user?.role === 'RECEPTIONIST' ||
+    user?.role === 'PATIENT'
 
   const [departments, setDepartments] = useState<DepartmentResponse[]>([])
   const [doctors, setDoctors] = useState<DoctorResponse[]>([])
+
   const [loading, setLoading] = useState(true)
+  const [departmentError, setDepartmentError] = useState<string | null>(null)
+  const [doctorError, setDoctorError] = useState<string | null>(null)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<DepartmentResponse | null>(null)
@@ -61,18 +60,35 @@ export function DepartmentsPage() {
 
   const loadData = useCallback(async () => {
     setLoading(true)
-    try {
-      const [depts, docs] = await Promise.all([
-        departmentsApi.list(),
-        doctorsApi.list().catch(() => []),
-      ])
-      setDepartments(depts)
-      setDoctors(docs)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load departments.')
-    } finally {
-      setLoading(false)
+    setDepartmentError(null)
+    setDoctorError(null)
+
+    const [departmentResult, doctorResult] = await Promise.allSettled([
+      departmentsApi.list(),
+      doctorsApi.list(),
+    ])
+
+    if (departmentResult.status === 'fulfilled') {
+      setDepartments(departmentResult.value)
+    } else {
+      setDepartmentError(
+        departmentResult.reason instanceof Error
+          ? departmentResult.reason.message
+          : 'Failed to load departments.',
+      )
     }
+
+    if (doctorResult.status === 'fulfilled') {
+      setDoctors(doctorResult.value)
+    } else {
+      setDoctorError(
+        doctorResult.reason instanceof Error
+          ? doctorResult.reason.message
+          : 'Failed to load doctors.',
+      )
+    }
+
+    setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -86,59 +102,72 @@ export function DepartmentsPage() {
     setDialogOpen(true)
   }
 
-  function openEdit(dept: DepartmentResponse) {
-    setEditing(dept)
-    setName(dept.name)
-    setDescription(dept.description ?? '')
+  function openEdit(department: DepartmentResponse) {
+    setEditing(department)
+    setName(department.name)
+    setDescription(department.description ?? '')
     setDialogOpen(true)
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
+  const handleSubmit: ComponentProps<'form'>['onSubmit'] = async (event) => {
+    event.preventDefault()
+
     if (!name.trim()) {
       toast.error('Department name is required.')
       return
     }
+
     setSaving(true)
+
     try {
+      const request = {
+        name: name.trim(),
+        description: description.trim(),
+      }
+
       if (editing) {
-        await departmentsApi.update(editing.id, {
-          name: name.trim(),
-          description: description.trim(),
-        })
+        await departmentsApi.update(editing.id, request)
         toast.success('Department updated.')
       } else {
-        await departmentsApi.create({
-          name: name.trim(),
-          description: description.trim(),
-        })
+        await departmentsApi.create(request)
         toast.success('Department created.')
       }
+
       setDialogOpen(false)
-      void loadData()
+      await loadData()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save department.')
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to save department.',
+      )
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDelete(dept: DepartmentResponse) {
+  async function handleDelete(department: DepartmentResponse) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${department.name}?`,
+    )
+
+    if (!confirmed) return
+
     try {
-      await departmentsApi.remove(dept.id)
-      toast.success(`Removed ${dept.name}.`)
-      void loadData()
+      await departmentsApi.remove(department.id)
+      toast.success(`Removed ${department.name}.`)
+      await loadData()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Cannot delete department.')
+      toast.error(
+        err instanceof Error ? err.message : 'Cannot delete department.',
+      )
     }
   }
 
   return (
     <div className="space-y-5 pb-6">
       <PageHero
-        pillLabel="Clinical Facilities · 1,556 Beds"
+        pillLabel="Clinical Services"
         title="Facilities"
-        subtitle="Hospital departments, ward bed allocations, and outpatient service units."
+        subtitle="Manage hospital departments and their assigned physicians."
         actions={
           <>
             {canSeeBilling && (
@@ -150,6 +179,7 @@ export function DepartmentsPage() {
                 <span>Billing &amp; Invoices</span>
               </Link>
             )}
+
             {isAdmin && (
               <button
                 type="button"
@@ -167,185 +197,190 @@ export function DepartmentsPage() {
         kpis={[
           {
             label: 'Departments',
-            value: departments.length,
-            unit: 'active units',
-            badge: 'Operational',
-            badgeTone: 'positive',
+            value: departmentError ? '—' : departments.length,
+            unit: 'configured units',
+            badge: departmentError ? 'Unavailable' : 'From database',
+            badgeTone: departmentError ? 'danger' : 'positive',
             icon: <Building2 className="size-3.5" />,
-            spark: [3, 4, 4, 5, 5, 6, 6, 7],
+            spark: [],
           },
           {
-            label: 'Bed Capacity',
-            value: '1,556',
-            unit: 'total beds',
-            badge: '312 free',
-            badgeTone: 'positive',
-            icon: <BedDouble className="size-3.5" />,
-            spark: [7, 7, 8, 8, 9, 8, 9, 9],
-          },
-          {
-            label: 'ICU Capacity',
-            value: '5 / 40',
-            unit: 'beds free',
-            badge: 'Live',
-            badgeTone: 'danger',
-            icon: <HeartPulse className="size-3.5" />,
-            spark: [5, 4, 6, 5, 4, 6, 5, 5],
-          },
-          {
-            label: 'Assigned Staff',
-            value: doctors.length,
-            unit: 'physicians',
-            badge: 'Rostered',
-            badgeTone: 'neutral',
+            label: 'Physicians',
+            value: doctorError ? '—' : doctors.length,
+            unit: 'registered doctors',
+            badge: doctorError ? 'Unavailable' : 'From database',
+            badgeTone: doctorError ? 'danger' : 'positive',
             icon: <Stethoscope className="size-3.5" />,
-            spark: [4, 5, 5, 6, 7, 7, 8, 8],
+            spark: [],
           },
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <section className="rounded-3xl border border-border bg-card p-5 shadow-xs lg:col-span-8">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
-                <Building2 className="size-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-foreground">
-                  Departments Directory
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {departments.length} configured clinical service unit{departments.length === 1 ? '' : 's'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">
-              Loading departments...
-            </div>
-          ) : departments.length === 0 ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">
-              No departments configured yet.
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Doctors</TableHead>
-                  {isAdmin && <TableHead className="text-right">Actions</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {departments.map((dept) => {
-                  const count = doctors.filter((d) => d.departmentId === dept.id).length
-                  return (
-                    <TableRow key={dept.id}>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        #{dept.id}
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-medium text-foreground">{dept.name}</span>
-                      </TableCell>
-                      <TableCell className="max-w-md truncate text-muted-foreground">
-                        {dept.description || '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums">
-                          {count}
-                        </span>
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="rounded-full"
-                              aria-label={`Edit ${dept.name}`}
-                              onClick={() => openEdit(dept)}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="rounded-full text-muted-foreground hover:text-destructive"
-                              aria-label={`Delete ${dept.name}`}
-                              onClick={() => handleDelete(dept)}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </section>
-
-        <section className="critical-care-bg flex flex-col justify-between rounded-3xl p-5 text-white shadow-xs lg:col-span-4">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-white/10">
-                <Activity className="size-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold">Ward &amp; ICU Allocation</h2>
-                <p className="text-xs text-white/70">Live bed utilization by unit</p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium">
-              <span className="size-1.5 rounded-full bg-emerald-400" />
-              Live
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl bg-muted text-primary">
+              <Building2 className="size-4" />
             </span>
+
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Departments Directory
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {departmentError
+                  ? 'Department information is unavailable.'
+                  : `${departments.length} configured department${departments.length === 1 ? '' : 's'}`}
+              </p>
+            </div>
           </div>
 
-          <div className="my-5 space-y-4 text-xs">
-            {WARD_ALLOCATION.map((ward) => {
-              const pct = Math.round((ward.used / ward.total) * 100)
-              return (
-                <div key={ward.name}>
-                  <div className="mb-1.5 flex items-center justify-between text-white/90">
-                    <span>{ward.name}</span>
-                    <span className="font-mono tabular-nums">
-                      {ward.used} / {ward.total} ({pct}%)
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${pct}%`, backgroundColor: ward.color }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          {departmentError && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadData()}
+              disabled={loading}
+            >
+              Retry
+            </Button>
+          )}
+        </div>
 
-          <div className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs">
-            <span className="text-white/80">Oxygen &amp; ventilator readiness</span>
-            <span className="font-mono font-semibold text-emerald-200">95%</span>
+        {loading ? (
+          <div className="py-10 text-center text-sm text-muted-foreground">
+            Loading departments...
           </div>
-        </section>
-      </div>
+        ) : departmentError ? (
+          <div className="py-10 text-center">
+            <p className="text-sm text-destructive">{departmentError}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={() => void loadData()}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : departments.length === 0 ? (
+          <div className="py-10 text-center text-sm text-muted-foreground">
+            No departments configured yet.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ID</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead className="text-right">Doctors</TableHead>
+                {isAdmin && (
+                  <TableHead className="text-right">Actions</TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {departments.map((department) => {
+                const doctorCount = doctorError
+                  ? null
+                  : doctors.filter(
+                      (doctor) => doctor.departmentId === department.id,
+                    ).length
+
+                return (
+                  <TableRow key={department.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      #{department.id}
+                    </TableCell>
+
+                    <TableCell>
+                      <span className="font-medium text-foreground">
+                        {department.name}
+                      </span>
+                    </TableCell>
+
+                    <TableCell className="max-w-md truncate text-muted-foreground">
+                      {department.description || '—'}
+                    </TableCell>
+
+                    <TableCell className="text-right">
+                      <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums">
+                        {doctorCount ?? '—'}
+                      </span>
+                    </TableCell>
+
+                    {isAdmin && (
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full"
+                            aria-label={`Edit ${department.name}`}
+                            onClick={() => openEdit(department)}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            className="rounded-full text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete ${department.name}`}
+                            onClick={() => void handleDelete(department)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+
+        {!loading && !doctorError && !departmentError && doctors.length === 0 && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            No doctors are currently registered.
+          </p>
+        )}
+
+        {doctorError && !loading && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2">
+            <p className="text-xs text-muted-foreground">
+              Doctor counts are unavailable: {doctorError}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadData()}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+      </section>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit department' : 'Add department'}</DialogTitle>
+            <DialogTitle>
+              {editing ? 'Edit department' : 'Add department'}
+            </DialogTitle>
             <DialogDescription>
               Departments group physicians and outpatient consultations.
             </DialogDescription>
           </DialogHeader>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="dept-name">Department name</Label>
@@ -355,26 +390,38 @@ export function DepartmentsPage() {
                 maxLength={100}
                 placeholder="Cardiology"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(event) => setName(event.target.value)}
               />
             </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="dept-desc">Description</Label>
               <Textarea
                 id="dept-desc"
                 rows={3}
                 maxLength={500}
-                placeholder="Cardiac diagnostics, outpatient clinics, and follow-ups"
+                placeholder="Department description"
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(event) => setDescription(event.target.value)}
               />
             </div>
+
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                disabled={saving}
+              >
                 Cancel
               </Button>
+
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : editing ? 'Save changes' : 'Create department'}
+                {saving
+                  ? 'Saving...'
+                  : editing
+                    ? 'Save changes'
+                    : 'Create department'}
               </Button>
             </DialogFooter>
           </form>
