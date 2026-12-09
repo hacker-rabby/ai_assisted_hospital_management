@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,7 +9,6 @@ import {
   Layers,
   X,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { HelixScene } from '@/components/helix/HelixScene'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,8 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useAuth } from '@/context/AuthContext'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -39,7 +37,7 @@ const STAGES: StageCopy[] = [
     headline: 'Intelligent care,\norchestrated in\nreal time.',
     subtext:
       'Unify patient intake, live bed telemetry, clinical records, and AI chart summaries in one hospital platform.',
-    cta: 'Request Demo',
+    cta: 'Explore Hospital OS',
     align: 'bottom-left',
   },
   {
@@ -102,18 +100,21 @@ function StaticHelixFallback() {
           <stop offset="100%" stopColor="#FFB020" stopOpacity="0.85" />
         </linearGradient>
       </defs>
+
       <path
         d="M -40 80 C 260 220, 440 420, 740 500 C 980 560, 1100 680, 1260 760"
         fill="none"
         stroke="url(#strandGlow)"
         strokeWidth="12"
       />
+
       <path
         d="M 80 -30 C 300 260, 520 260, 720 520 C 890 710, 1060 740, 1240 820"
         fill="none"
         stroke="#0d1524"
         strokeWidth="12"
       />
+
       {[0.18, 0.3, 0.42, 0.54, 0.66, 0.78].map((t, idx) => {
         const x1 = 120 + idx * 175
         const y1 = 120 + idx * 105
@@ -121,6 +122,7 @@ function StaticHelixFallback() {
         const y2 = y1 - 70
         const mx = (x1 + x2) / 2
         const my = (y1 + y2) / 2
+
         return (
           <g key={t}>
             <line
@@ -139,7 +141,14 @@ function StaticHelixFallback() {
               stroke="#1e293b"
               strokeWidth="8"
             />
-            <circle cx={mx} cy={my} r="7" fill="none" stroke="#FFB020" strokeWidth="2.5" />
+            <circle
+              cx={mx}
+              cy={my}
+              r="7"
+              fill="none"
+              stroke="#FFB020"
+              strokeWidth="2.5"
+            />
           </g>
         )
       })}
@@ -151,6 +160,8 @@ export function HomePage() {
   const navigate = useNavigate()
   const { user, enterPreview } = useAuth()
 
+  const isLoggedIn = Boolean(user)
+
   const containerRef = useRef<HTMLDivElement>(null)
   const lenisRef = useRef<Lenis | null>(null)
   const scrollProgressRef = useRef(0)
@@ -158,20 +169,20 @@ export function HomePage() {
 
   const [activeStage, setActiveStage] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [demoOpen, setDemoOpen] = useState(false)
   const [archOpen, setArchOpen] = useState(false)
-
-  const [demoName, setDemoName] = useState('')
-  const [demoHospital, setDemoHospital] = useState('')
-  const [demoEmail, setDemoEmail] = useState('')
 
   const [use3D] = useState(() => {
     if (typeof window === 'undefined') return false
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    const reduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+
     const lowCores =
       typeof navigator !== 'undefined' &&
       typeof navigator.hardwareConcurrency === 'number' &&
       navigator.hardwareConcurrency <= 2
+
     return !reduced && !lowCores && canUseWebGL()
   })
 
@@ -183,16 +194,19 @@ export function HomePage() {
       lerp: 0.085,
       smoothWheel: true,
     })
+
     lenisRef.current = lenis
 
     const onLenisScroll = () => {
       ScrollTrigger.update()
     }
+
     lenis.on('scroll', onLenisScroll)
 
     const tick = (time: number) => {
       lenis.raf(time * 1000)
     }
+
     gsap.ticker.add(tick)
     gsap.ticker.lagSmoothing(0)
 
@@ -204,15 +218,24 @@ export function HomePage() {
       onUpdate: (self) => {
         scrollProgressRef.current = self.progress
         const nextStage = stageForProgress(self.progress)
-        setActiveStage((prev) => (prev === nextStage ? prev : nextStage))
+
+        setActiveStage((prev) =>
+          prev === nextStage ? prev : nextStage
+        )
       },
     })
 
     const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current.x = (e.clientX / window.innerWidth - 0.5) * 2
-      mouseRef.current.y = -(e.clientY / window.innerHeight - 0.5) * 2
+      mouseRef.current.x =
+        (e.clientX / window.innerWidth - 0.5) * 2
+
+      mouseRef.current.y =
+        -(e.clientY / window.innerHeight - 0.5) * 2
     }
-    window.addEventListener('mousemove', handleMouseMove, { passive: true })
+
+    window.addEventListener('mousemove', handleMouseMove, {
+      passive: true,
+    })
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove)
@@ -227,12 +250,19 @@ export function HomePage() {
     if (!user) {
       enterPreview('ADMIN')
     }
+
     navigate(targetPath)
   }
 
   function handleStageCta(stageId: number) {
+    // Overview is the only available homepage destination
+    // for users who are not logged in.
+    if (!isLoggedIn && stageId !== 0) {
+      return
+    }
+
     if (stageId === 0) {
-      setDemoOpen(true)
+      launchSandbox('/overview')
     } else if (stageId === 1) {
       launchSandbox('/assistant')
     } else if (stageId === 2) {
@@ -242,23 +272,20 @@ export function HomePage() {
     }
   }
 
-  function handleDemoSubmit(e: FormEvent) {
-    e.preventDefault()
-    toast.success(`Demo request received for ${demoHospital || demoName}.`)
-    setDemoName('')
-    setDemoHospital('')
-    setDemoEmail('')
-    setDemoOpen(false)
-  }
-
   function scrollToStage(stageIndex: number) {
     const targets = [0, 0.35, 0.65, 0.95]
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+    const maxScroll =
+      document.documentElement.scrollHeight - window.innerHeight
+
     const y = maxScroll * targets[stageIndex]
+
     if (lenisRef.current) {
       lenisRef.current.scrollTo(y)
     } else {
-      window.scrollTo({ top: y, behavior: 'smooth' })
+      window.scrollTo({
+        top: y,
+        behavior: 'smooth',
+      })
     }
   }
 
@@ -270,7 +297,10 @@ export function HomePage() {
       {/* Fixed Full-Viewport 3D WebGL / Fallback Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         {use3D ? (
-          <HelixScene scrollProgressRef={scrollProgressRef} mouseRef={mouseRef} />
+          <HelixScene
+            scrollProgressRef={scrollProgressRef}
+            mouseRef={mouseRef}
+          />
         ) : (
           <StaticHelixFallback />
         )}
@@ -294,10 +324,12 @@ export function HomePage() {
         </button>
       </header>
 
-      {/* Fixed Stage Typography Overlay with Clip-Mask Transitions */}
+      {/* Fixed Stage Typography Overlay */}
       <div className="pointer-events-none fixed inset-0 z-20">
         {STAGES.map((stage) => {
           const isActive = activeStage === stage.id
+          const isDisabled = !isLoggedIn && stage.id !== 0
+
           const posClass =
             stage.align === 'bottom-left'
               ? 'bottom-12 left-6 md:bottom-16 md:left-16'
@@ -338,14 +370,23 @@ export function HomePage() {
               <div className="mt-6 overflow-hidden">
                 <button
                   type="button"
+                  disabled={isDisabled}
                   onClick={() => handleStageCta(stage.id)}
-                  className={`inline-flex items-center gap-2 text-xs font-medium tracking-wide text-[#F8FAFC] transition-all delay-150 duration-700 ease-out hover:text-[#00E5FF] ${
+                  className={`inline-flex items-center gap-2 text-xs font-medium tracking-wide transition-all delay-150 duration-700 ease-out ${
+                    isDisabled
+                      ? 'cursor-not-allowed text-slate-500 opacity-40'
+                      : 'text-[#F8FAFC] hover:text-[#00E5FF]'
+                  } ${
                     isActive
-                      ? 'pointer-events-auto translate-y-0 opacity-100'
+                      ? 'translate-y-0 opacity-100'
                       : 'pointer-events-none translate-y-full opacity-0'
                   }`}
                 >
-                  <ChevronRight className="size-3.5 text-[#00E5FF]" />
+                  <ChevronRight
+                    className={`size-3.5 ${
+                      isDisabled ? 'text-slate-500' : 'text-[#00E5FF]'
+                    }`}
+                  />
                   <span>{stage.cta}</span>
                 </button>
               </div>
@@ -353,7 +394,7 @@ export function HomePage() {
           )
         })}
 
-        {/* Subtle Vertical Stage Progress Indicator */}
+        {/* Stage Progress Indicator */}
         <div
           className="pointer-events-auto fixed top-1/2 left-4 hidden -translate-y-1/2 flex-col gap-2.5 md:flex"
           aria-label="Scroll stages"
@@ -374,13 +415,14 @@ export function HomePage() {
         </div>
       </div>
 
-      {/* Fullscreen Frosted Navigation Drawer */}
+      {/* Navigation Drawer */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#020612]/90 px-8 py-8 text-[#F8FAFC] backdrop-blur-xl md:px-16">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium tracking-[0.2em] text-[#00E5FF] uppercase">
               AegisMed AI · Hospital OS
             </span>
+
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
@@ -392,13 +434,19 @@ export function HomePage() {
             </button>
           </div>
 
-          <nav className="grid max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-4">
-              <div className="text-xs uppercase tracking-widest text-slate-500">
-                Story Stages
-              </div>
-              {['01 · Real-Time Orchestration', '02 · AI Patient Flow', '03 · Diagnostics & Beds', '04 · Clinical Sandbox'].map(
-                (label, idx) => (
+          {isLoggedIn ? (
+            <nav className="grid max-w-3xl grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="space-y-4">
+                <div className="text-xs uppercase tracking-widest text-slate-500">
+                  Story Stages
+                </div>
+
+                {[
+                  '01 · Real-Time Orchestration',
+                  '02 · AI Patient Flow',
+                  '03 · Diagnostics & Beds',
+                  '04 · Clinical Sandbox',
+                ].map((label, idx) => (
                   <button
                     key={label}
                     type="button"
@@ -410,14 +458,62 @@ export function HomePage() {
                   >
                     {label}
                   </button>
-                )
-              )}
-            </div>
+                ))}
+              </div>
 
-            <div className="space-y-4">
+              <div className="space-y-4">
+                <div className="text-xs uppercase tracking-widest text-slate-500">
+                  Clinical Platform
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    launchSandbox('/overview')
+                  }}
+                  className="block text-left text-lg font-light text-white transition-colors hover:text-[#FFB020]"
+                >
+                  Launch Hospital Overview →
+                </button>
+
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="block text-lg font-light text-slate-300 transition-colors hover:text-white"
+                >
+                  Staff &amp; Patient Sign In
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    launchSandbox('/patients')
+                  }}
+                  className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
+                >
+                  Patients &amp; Medical Records
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    launchSandbox('/appointments')
+                  }}
+                  className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
+                >
+                  Schedule &amp; Triage
+                </button>
+              </div>
+            </nav>
+          ) : (
+            <nav className="flex max-w-3xl flex-col gap-5">
               <div className="text-xs uppercase tracking-widest text-slate-500">
                 Clinical Platform
               </div>
+
               <button
                 type="button"
                 onClick={() => {
@@ -426,37 +522,18 @@ export function HomePage() {
                 }}
                 className="block text-left text-lg font-light text-white transition-colors hover:text-[#FFB020]"
               >
-                Launch Hospital Overview →
+                Hospital Overview →
               </button>
+
               <Link
                 to="/login"
                 onClick={() => setMenuOpen(false)}
                 className="block text-lg font-light text-slate-300 transition-colors hover:text-white"
               >
-                Staff &amp; Patient Sign In
+                Login / Sign up
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false)
-                  launchSandbox('/patients')
-                }}
-                className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
-              >
-                Patients &amp; Medical Records
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false)
-                  launchSandbox('/appointments')
-                }}
-                className="block text-left text-lg font-light text-slate-300 transition-colors hover:text-white"
-              >
-                Schedule &amp; Triage
-              </button>
-            </div>
-          </nav>
+            </nav>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-400">
             <span>Spring Boot · React · Spring AI</span>
@@ -464,76 +541,6 @@ export function HomePage() {
           </div>
         </div>
       )}
-
-      {/* Request Demo Modal */}
-      <Dialog open={demoOpen} onOpenChange={setDemoOpen}>
-        <DialogContent className="border-slate-800 bg-[#071630] text-slate-100 sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-white">Request AegisMed AI Demo</DialogTitle>
-            <DialogDescription className="text-slate-400">
-              Schedule a walkthrough or jump straight into the live sandbox preview.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleDemoSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="demo-name" className="text-slate-300">
-                Full name
-              </Label>
-              <Input
-                id="demo-name"
-                required
-                placeholder="Dr. Nadia Rahman"
-                value={demoName}
-                onChange={(e) => setDemoName(e.target.value)}
-                className="border-slate-700 bg-[#040d1e] text-white"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="demo-hospital" className="text-slate-300">
-                Hospital / Clinic
-              </Label>
-              <Input
-                id="demo-hospital"
-                required
-                placeholder="Metro General Hospital"
-                value={demoHospital}
-                onChange={(e) => setDemoHospital(e.target.value)}
-                className="border-slate-700 bg-[#040d1e] text-white"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="demo-email" className="text-slate-300">
-                Work email
-              </Label>
-              <Input
-                id="demo-email"
-                type="email"
-                required
-                placeholder="director@hospital.org"
-                value={demoEmail}
-                onChange={(e) => setDemoEmail(e.target.value)}
-                className="border-slate-700 bg-[#040d1e] text-white"
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setDemoOpen(false)
-                  launchSandbox('/overview')
-                }}
-                className="border-slate-700 bg-transparent text-slate-200 hover:bg-slate-800"
-              >
-                Open Sandbox Instead
-              </Button>
-              <Button type="submit" className="bg-[#00E5FF] text-[#020612] hover:bg-[#00E5FF]/90">
-                Submit Request
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* System Architecture Modal */}
       <Dialog open={archOpen} onOpenChange={setArchOpen}>
@@ -543,24 +550,38 @@ export function HomePage() {
               <Layers className="size-4 text-[#FFB020]" />
               <span>AegisMed AI Architecture</span>
             </DialogTitle>
+
             <DialogDescription className="text-slate-400">
               End-to-end stack connecting clinical UI, Spring Boot REST APIs, and Spring AI.
             </DialogDescription>
           </DialogHeader>
+
           <div className="space-y-2.5 text-xs text-slate-300">
             <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-[#00E5FF]">Frontend Layer</span> — React 19,
-              TypeScript, Tailwind CSS v4, Three.js WebGL scrollytelling, and role-scoped Hospital OS views.
+              <span className="font-semibold text-[#00E5FF]">
+                Frontend Layer
+              </span>{' '}
+              — React 19, TypeScript, Tailwind CSS v4, Three.js WebGL
+              scrollytelling, and role-scoped Hospital OS views.
             </div>
+
             <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-[#FFB020]">Core Java Backend</span> — Spring Boot 4,
-              Spring Security RBAC (`ADMIN`, `DOCTOR`, `RECEPTIONIST`, `PATIENT`), JPA/Hibernate &amp; MySQL.
+              <span className="font-semibold text-[#FFB020]">
+                Core Java Backend
+              </span>{' '}
+              — Spring Boot 4, Spring Security RBAC (`ADMIN`, `DOCTOR`,
+              `RECEPTIONIST`, `PATIENT`), JPA/Hibernate &amp; MySQL.
             </div>
+
             <div className="rounded-xl border border-slate-800 bg-[#040d1e] p-3">
-              <span className="font-semibold text-emerald-400">Spring AI Layer</span> — Document
-              summarization, plain-language lab explanations, and RAG hospital policy search.
+              <span className="font-semibold text-emerald-400">
+                Spring AI Layer
+              </span>{' '}
+              — Document summarization, plain-language lab explanations,
+              and RAG hospital policy search.
             </div>
           </div>
+
           <DialogFooter>
             <Button
               type="button"
