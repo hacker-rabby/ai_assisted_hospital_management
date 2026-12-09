@@ -61,7 +61,7 @@ const STAGES = [
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const { user, enterPreview } = useAuth()
+  const { user } = useAuth()
 
   const containerRef = useRef<HTMLDivElement>(null)
   const smoothScrollRef = useRef<Lenis | null>(null)
@@ -133,20 +133,14 @@ export default function HomePage() {
     }
   }, [])
 
-  const launchOverview = () => {
-    if (!user) {
-      enterPreview('ADMIN')
-    }
-
-    navigate('/overview')
-  }
-
   const handleStageCta = (stageId: number) => {
-    if (!isLoggedIn && stageId !== 0) return
+    // Protected homepage features require authentication.
+    if (!isLoggedIn) return
 
     switch (stageId) {
       case 0:
-        launchOverview()
+      case 3:
+        navigate('/overview')
         break
 
       case 1:
@@ -155,10 +149,6 @@ export default function HomePage() {
 
       case 2:
         setArchitectureOpen(true)
-        break
-
-      case 3:
-        navigate('/overview')
         break
 
       default:
@@ -201,31 +191,21 @@ export default function HomePage() {
             </div>
           </Link>
 
+          {/* Login and Sign Up remain visible */}
           <nav className="flex items-center gap-3">
-            {isLoggedIn ? (
-              <Button
-                onClick={() => navigate('/overview')}
-                className="rounded-full bg-teal-400 px-6 text-sm font-semibold text-slate-950 hover:bg-teal-300"
-              >
-                Overview
-              </Button>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-full px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:text-white"
-                >
-                  Login
-                </Link>
+            <Link
+              to="/login"
+              className="rounded-full px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:text-white"
+            >
+              Login
+            </Link>
 
-                <Link
-                  to="/register"
-                  className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-teal-300"
-                >
-                  Sign Up
-                </Link>
-              </>
-            )}
+            <Link
+              to="/register"
+              className="rounded-full bg-teal-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-teal-300"
+            >
+              Sign Up
+            </Link>
           </nav>
         </div>
       </header>
@@ -233,7 +213,7 @@ export default function HomePage() {
       {/* Main content */}
       <main className="relative z-10">
         {STAGES.map((stage) => {
-          const isDisabled = !isLoggedIn && stage.id !== 0
+          const isDisabled = !isLoggedIn
 
           return (
             <section
@@ -275,7 +255,7 @@ export default function HomePage() {
 
                     {isDisabled && (
                       <p className="mt-3 text-xs text-slate-500">
-                        Login to access this feature.
+                        Please log in to access this feature.
                       </p>
                     )}
                   </div>
