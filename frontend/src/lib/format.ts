@@ -34,14 +34,20 @@ export function formatTimeOnly(value: string | null | undefined): string {
   }).format(d)
 }
 
-export function formatCurrency(amount: number | null | undefined): string {
+
+export function formatCurrency(
+  amount: number | null | undefined
+): string {
   if (amount == null || Number.isNaN(amount)) return '—'
-  return new Intl.NumberFormat('en-US', {
+
+  return new Intl.NumberFormat('en-BD', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'BDT',
     minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount)
 }
+
 
 export function formatRoleLabel(role: Role): string {
   switch (role) {
