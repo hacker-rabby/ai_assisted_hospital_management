@@ -55,5 +55,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment,Long> {
       // Get Appointment by status
       List<Appointment>findByStatusOrderByAppointmentDateTimeAsc(AppointmentStatus status);
 
+     long countByAppointmentDateTimeGreaterThanEqualAndAppointmentDateTimeLessThan(
+            LocalDateTime start,
+            LocalDateTime end
+     );
 
 }

@@ -3,6 +3,7 @@ package com.hospital_management.service;
 import com.hospital_management.dto.dashboard.AdminDashboardResponse;
 import com.hospital_management.dto.dashboard.DoctorDashboardResponse;
 import com.hospital_management.dto.dashboard.PatientDashboardResponse;
+import com.hospital_management.dto.dashboard.ReceptionistDashboardResponse;
 import com.hospital_management.entity.enums.AppointmentStatus;
 import com.hospital_management.entity.enums.Role;
 import com.hospital_management.entitys.Appointment;
@@ -43,6 +44,7 @@ public class DashBoardService {
         return entityFinderService.findUserByEmail(email);
     }
 
+    // Admin dashboard
     public AdminDashboardResponse getAdminDashboard(){
 
         User user = getCurrentUser();
@@ -65,6 +67,8 @@ public class DashBoardService {
 
     }
 
+
+    // Doctor dashboard
     public DoctorDashboardResponse getDoctorDashboard(){
 
         User user = getCurrentUser();
@@ -93,6 +97,8 @@ public class DashBoardService {
 
     }
 
+
+    // Patient dashboard
     public PatientDashboardResponse getPatientDashboard(){
         User user = getCurrentUser();
         if(user.getRole()!=Role.PATIENT){
@@ -128,6 +134,27 @@ public class DashBoardService {
                 completedCount,
                 medicalRecordCount,
                 prescriptionCount
+        );
+    }
+
+    public ReceptionistDashboardResponse getReceptionistDashboard(){
+        User user = getCurrentUser();
+
+        if(user.getRole()!=Role.RECEPTIONIST){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfDay = today.atStartOfDay();
+        LocalDateTime startOfTomorrow = today.plusDays(1).atStartOfDay();
+
+        long todayAppointments = appointmentRepository.countByAppointmentDateTimeGreaterThanEqualAndAppointmentDateTimeLessThan(startOfDay,startOfTomorrow);
+
+        return new ReceptionistDashboardResponse(
+                patientRepository.count(),
+                doctorRepository.count(),
+                appointmentRepository.count(),
+                departmentRepository.count(),
+                todayAppointments
         );
     }
 
