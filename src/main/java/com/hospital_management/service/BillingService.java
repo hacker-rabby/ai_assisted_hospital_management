@@ -177,6 +177,7 @@ public class BillingService {
             paymentResponse.setAmount(payment.getAmount());
             paymentResponse.setPaymentMethod(payment.getPaymentMethod());
             paymentResponse.setPaymentDate(payment.getPaymentDate());
+            paymentResponse.setTransactionReferences(payment.getTransactionReference());
 
             return paymentResponse;
         }).toList();
