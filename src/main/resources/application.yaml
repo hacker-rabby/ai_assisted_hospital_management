@@ -13,5 +13,16 @@ spring:
     show-sql: true
     open-in-view: false
 
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        api-key: ${SPRING_AI_GOOGLE_GENAI_API_KEY}
+        chat:
+          model: gemini-3.5-flash
+          temperature: 0.5
+          thinking-level: LOW
+
 server:
   port: ${PORT:8080}
