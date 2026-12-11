@@ -379,3 +379,28 @@ export const billingApi = {
   myBills: () =>
     request<BillingResponse[]>('/api/billings/my'),
 }
+
+
+
+export interface AssistantChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface AssistantChatResponse {
+  answer: string
+}
+
+export const assistantApi = {
+  chat: (
+    question: string,
+    history: AssistantChatMessage[] = [],
+  ) =>
+    request<AssistantChatResponse>('/api/assistant/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        question,
+        history: history.slice(-10),
+      }),
+    }),
+}

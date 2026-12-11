@@ -6,14 +6,12 @@ import {
   useState,
   type ComponentProps,
 } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Building2,
   DollarSign,
   Pencil,
   Plus,
   Search,
-  ShieldCheck,
   Stethoscope,
   Trash2,
 } from 'lucide-react'
@@ -279,31 +277,19 @@ export function DoctorsPage() {
         title="Staff"
         subtitle="Physicians, specializations, medical licenses, and consultation fee schedules."
         actions={
-          <>
-            {isAdmin && (
-              <>
-                <Link
-                  to="/users"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  <ShieldCheck className="size-3.5" />
-                  <span>Staff &amp; Access</span>
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={openCreate}
-                  disabled={departments.length === 0}
-                  className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span>Add Doctor</span>
-                  <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
-                    <Plus className="size-3.5" />
-                  </span>
-                </button>
-              </>
-            )}
-          </>
+          isAdmin && (
+            <button
+              type="button"
+              onClick={openCreate}
+              disabled={departments.length === 0}
+              className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>Add Doctor</span>
+              <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                <Plus className="size-3.5" />
+              </span>
+            </button>
+          )
         }
         kpis={[
           {
@@ -630,7 +616,10 @@ export function DoctorsPage() {
                 Cancel
               </Button>
 
-              <Button type="submit" disabled={saving || departments.length === 0}>
+              <Button
+                type="submit"
+                disabled={saving || departments.length === 0}
+              >
                 {saving
                   ? 'Saving...'
                   : editing

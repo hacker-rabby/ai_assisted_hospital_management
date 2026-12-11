@@ -1,10 +1,14 @@
 
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react'
-import { Link } from 'react-router-dom'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from 'react'
 import {
   FileText,
   Pencil,
-  Pill,
   Plus,
   Search,
   Trash2,
@@ -241,40 +245,18 @@ export function PatientsPage() {
         title="Patients"
         subtitle="Manage patient demographics, contact information, and authorized clinical charts."
         actions={
-          <>
-            {canViewChart && (
-              <>
-                <Link
-                  to="/records"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  <FileText className="size-3.5" />
-                  <span>Medical Records</span>
-                </Link>
-
-                <Link
-                  to="/prescriptions"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                >
-                  <Pill className="size-3.5" />
-                  <span>Prescriptions</span>
-                </Link>
-              </>
-            )}
-
-            {canEdit && (
-              <button
-                type="button"
-                onClick={openCreate}
-                className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
-              >
-                <span>Register Patient</span>
-                <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
-                  <Plus className="size-3.5" />
-                </span>
-              </button>
-            )}
-          </>
+          canEdit && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
+            >
+              <span>Register Patient</span>
+              <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                <Plus className="size-3.5" />
+              </span>
+            </button>
+          )
         }
       />
 

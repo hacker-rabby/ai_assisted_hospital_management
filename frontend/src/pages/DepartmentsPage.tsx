@@ -1,11 +1,10 @@
 
 import { useCallback, useEffect, useState, type ComponentProps } from 'react'
-import { Link } from 'react-router-dom'
+
 import {
   Building2,
   Pencil,
   Plus,
-  Receipt,
   Stethoscope,
   Trash2,
 } from 'lucide-react'
@@ -40,10 +39,6 @@ export function DepartmentsPage() {
   const { user } = useAuth()
 
   const isAdmin = user?.role === 'ADMIN'
-  const canSeeBilling =
-    user?.role === 'ADMIN' ||
-    user?.role === 'RECEPTIONIST' ||
-    user?.role === 'PATIENT'
 
   const [departments, setDepartments] = useState<DepartmentResponse[]>([])
   const [doctors, setDoctors] = useState<DoctorResponse[]>([])
@@ -169,30 +164,18 @@ export function DepartmentsPage() {
         title="Facilities"
         subtitle="Manage hospital departments and their assigned physicians."
         actions={
-          <>
-            {canSeeBilling && (
-              <Link
-                to="/billing"
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-              >
-                <Receipt className="size-3.5" />
-                <span>Billing &amp; Invoices</span>
-              </Link>
-            )}
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={openCreate}
-                className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
-              >
-                <span>Add Department</span>
-                <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
-                  <Plus className="size-3.5" />
-                </span>
-              </button>
-            )}
-          </>
+          isAdmin && (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-4 text-xs font-semibold text-[#0f2a2e] shadow-xs transition-colors hover:bg-white/90"
+            >
+              <span>Add Department</span>
+              <span className="flex size-6 items-center justify-center rounded-full bg-[#0f5e63] text-white">
+                <Plus className="size-3.5" />
+              </span>
+            </button>
+          )
         }
         kpis={[
           {
