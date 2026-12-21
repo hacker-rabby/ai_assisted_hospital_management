@@ -89,31 +89,42 @@ public class AdminUserService {
         return convertToResponse(updateUser);
     }
 
-    // Change Role
-    public AdminUserResponse changeUserRole(Long id,Role newRole){
+
+
+    @Transactional
+    public AdminUserResponse changeUserRole(Long id, Role newRole) {
         User user = findeUser(id);
 
-        // Prevent removing the last active admin
-        if(user.getRole()==Role.ADMIN && user.isActive() && newRole!=Role.ADMIN){
-            long activateAdminCount = userRepository.findAll()
-                    .stream()
-                    .filter(u->u.getRole()==Role.ADMIN && u.isActive())
+        if (newRole == null) {
+            throw new IllegalArgumentException("Role is required");
+        }
+
+        if (user.getRole() == newRole) {
+            return convertToResponse(user);
+        }
+
+        if (user.getRole() == Role.ADMIN
+                && user.isActive()
+                && newRole != Role.ADMIN) {
+
+            long activeAdminCount = userRepository.findAll().stream()
+                    .filter(u -> u.getRole() == Role.ADMIN && u.isActive())
                     .count();
 
-            if(activateAdminCount<=1){
+            if (activeAdminCount <= 1) {
                 throw new IllegalArgumentException(
-                        "Cannot change the role of the last active administrator"
-                );
+                        "Cannot change the role of the last active administrator");
             }
         }
 
         user.setRole(newRole);
-        User updateUser = userRepository.save(user);
-        return convertToResponse(updateUser);
+
+        return convertToResponse(userRepository.save(user));
     }
 
 
- // Find User
+
+    // Find User
     private User findeUser(Long id){
         return userRepository.findById(id)
                 .orElseThrow(()->new IllegalArgumentException(
