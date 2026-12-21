@@ -2,7 +2,6 @@
 import type {
   AdminCreateUserRequest,
   AdminDashboardResponse,
-  AdminResetPasswordRequest,
   AdminUserResponse,
   AppointmentRequest,
   AppointmentResponse,
@@ -101,7 +100,7 @@ async function request<T>(
   options: RequestInit & {
     authToken?: string | null
     skipAuth?: boolean
-  } = {}
+  } = {},
 ): Promise<T> {
   const { authToken, skipAuth, headers, ...init } = options
   const token = skipAuth ? null : (authToken ?? getStoredToken())
@@ -203,18 +202,20 @@ export const adminUsersApi = {
       body: JSON.stringify(payload),
     }),
 
-  resetPassword: (id: number, payload: AdminResetPasswordRequest) =>
-    request<AdminUserResponse>(`/api/admin/users/${id}/password`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
+  changeRole: (id: number, role: Role) =>
+    request<AdminUserResponse>(
+      `/api/admin/users/${id}/role?role=${encodeURIComponent(role)}`,
+      {
+        method: 'PATCH',
+      },
+    ),
 
   updateStatus: (id: number, active: boolean) =>
     request<AdminUserResponse>(
       `/api/admin/users/${id}/status?active=${active}`,
       {
         method: 'PATCH',
-      }
+      },
     ),
 }
 
@@ -299,7 +300,7 @@ export const appointmentsApi = {
       `/api/appointments/${id}/status?status=${status}`,
       {
         method: 'PATCH',
-      }
+      },
     ),
 
   remove: (id: number) =>
@@ -314,7 +315,7 @@ export const medicalRecordsApi = {
 
   listByPatient: (patientId: number) =>
     request<MedicalRecordResponse[]>(
-      `/api/medical-records/patient/${patientId}`
+      `/api/medical-records/patient/${patientId}`,
     ),
 
   create: (payload: MedicalRecordRequest) =>
@@ -336,7 +337,7 @@ export const prescriptionsApi = {
 
   listByPatient: (patientId: number) =>
     request<PrescriptionResponse[]>(
-      `/api/prescriptions/patient/${patientId}`
+      `/api/prescriptions/patient/${patientId}`,
     ),
 
   create: (payload: PrescriptionRequest) =>
@@ -379,8 +380,6 @@ export const billingApi = {
   myBills: () =>
     request<BillingResponse[]>('/api/billings/my'),
 }
-
-
 
 export interface AssistantChatMessage {
   role: 'user' | 'assistant'

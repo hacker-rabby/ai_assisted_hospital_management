@@ -5,7 +5,7 @@ import {
   useState,
   type ComponentProps,
 } from 'react'
-import { KeyRound, Plus, Power } from 'lucide-react'
+import { Plus, Power} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { PageHeader } from '@/components/PageHeader'
@@ -42,10 +42,19 @@ import { adminUsersApi } from '@/lib/api'
 import { formatRoleLabel } from '@/lib/format'
 import type { AdminUserResponse, Role } from '@/types/hospital'
 
+const roles: Role[] = [
+  'PATIENT',
+  'DOCTOR',
+  'RECEPTIONIST',
+  'ADMIN',
+]
+
 export function UsersPage() {
   const [users, setUsers] = useState<AdminUserResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [updatingRoleId, setUpdatingRoleId] = useState<number | null>(null)
+  const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [fullName, setFullName] = useState('')
@@ -53,10 +62,6 @@ export function UsersPage() {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('DOCTOR')
   const [creating, setCreating] = useState(false)
-
-  const [resetTarget, setResetTarget] = useState<AdminUserResponse | null>(null)
-  const [newPassword, setNewPassword] = useState('')
-  const [resetting, setResetting] = useState(false)
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
@@ -69,7 +74,7 @@ export function UsersPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Failed to load user accounts.'
+          : 'Failed to load user accounts.',
       )
     } finally {
       setLoading(false)
@@ -109,49 +114,23 @@ export function UsersPage() {
       await loadUsers()
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : 'Failed to create user.'
+        err instanceof Error ? err.message : 'Failed to create user.',
       )
     } finally {
       setCreating(false)
     }
   }
 
-  const handleResetPassword: ComponentProps<'form'>['onSubmit'] = async (e) => {
-    e.preventDefault()
+  async function handleChangeRole(user: AdminUserResponse, newRole: Role) {
+    if (user.role === newRole) return
 
-    if (!resetTarget) return
-
-    if (newPassword.length < 8) {
-      toast.error('New password must be at least 8 characters.')
-      return
-    }
-
-    setResetting(true)
+    setUpdatingRoleId(user.id)
 
     try {
-      await adminUsersApi.resetPassword(resetTarget.id, {
-        newPassword,
-      })
-
-      toast.success(`Password updated for ${resetTarget.fullName}.`)
-
-      setResetTarget(null)
-      setNewPassword('')
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to reset password.'
-      )
-    } finally {
-      setResetting(false)
-    }
-  }
-
-  async function handleToggleStatus(user: AdminUserResponse) {
-    try {
-      await adminUsersApi.updateStatus(user.id, !user.active)
+      await adminUsersApi.changeRole(user.id, newRole)
 
       toast.success(
-        `${user.fullName} is now ${!user.active ? 'active' : 'inactive'}.`
+        `${user.fullName}'s role changed to ${formatRoleLabel(newRole)}.`,
       )
 
       await loadUsers()
@@ -159,8 +138,32 @@ export function UsersPage() {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Could not update account status.'
+          : 'Could not update user role.',
       )
+    } finally {
+      setUpdatingRoleId(null)
+    }
+  }
+
+  async function handleToggleStatus(user: AdminUserResponse) {
+    setUpdatingStatusId(user.id)
+
+    try {
+      await adminUsersApi.updateStatus(user.id, !user.active)
+
+      toast.success(
+        `${user.fullName} is now ${!user.active ? 'active' : 'inactive'}.`,
+      )
+
+      await loadUsers()
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Could not update account status.',
+      )
+    } finally {
+      setUpdatingStatusId(null)
     }
   }
 
@@ -168,7 +171,7 @@ export function UsersPage() {
     <div className="space-y-5">
       <PageHeader
         title="Staff & Access"
-        subtitle="Provision hospital accounts, assign roles, and manage access state."
+        subtitle="Create accounts, manage user roles, and control access."
         actions={
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
@@ -202,7 +205,7 @@ export function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>
-                <TableHead>Name</TableHead>
+                <TableHead>Name / Email</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -226,7 +229,34 @@ export function UsersPage() {
                   </TableCell>
 
                   <TableCell>
-                    <RoleBadge role={user.role} />
+                    <div className="min-w-36 space-y-1.5">
+                      <RoleBadge role={user.role} />
+                      <Select
+                        value={user.role}
+                        disabled={updatingRoleId === user.id}
+                        onValueChange={(value) => {
+                          if (value) {
+                            void handleChangeRole(user, value as Role)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-full">
+                          <SelectValue>
+                            {updatingRoleId === user.id
+                              ? 'Updating...'
+                              : 'Change role'}
+                          </SelectValue>
+                        </SelectTrigger>
+
+                        <SelectContent>
+                          {roles.map((item) => (
+                            <SelectItem key={item} value={item}>
+                              {formatRoleLabel(item)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </TableCell>
 
                   <TableCell>
@@ -243,28 +273,19 @@ export function UsersPage() {
                   </TableCell>
 
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={() => {
-                          setResetTarget(user)
-                          setNewPassword('')
-                        }}
-                      >
-                        <KeyRound className="size-3" />
-                        Reset password
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => void handleToggleStatus(user)}
-                      >
-                        <Power className="size-3" />
-                        {user.active ? 'Disable' : 'Activate'}
-                      </Button>
-                    </div>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      disabled={updatingStatusId === user.id}
+                      onClick={() => void handleToggleStatus(user)}
+                    >
+                      <Power className="size-3" />
+                      {updatingStatusId === user.id
+                        ? 'Updating...'
+                        : user.active
+                          ? 'Disable'
+                          : 'Activate'}
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -273,14 +294,12 @@ export function UsersPage() {
         )}
       </div>
 
-      {/* Create User Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Create user account</DialogTitle>
             <DialogDescription>
-              Create login credentials for staff or patients before linking
-              clinical profiles.
+              Create login credentials for hospital staff or patients.
             </DialogDescription>
           </DialogHeader>
 
@@ -323,7 +342,9 @@ export function UsersPage() {
 
                 <SelectContent>
                   <SelectItem value="DOCTOR">Doctor</SelectItem>
-                  <SelectItem value="RECEPTIONIST">Receptionist</SelectItem>
+                  <SelectItem value="RECEPTIONIST">
+                    Receptionist
+                  </SelectItem>
                   <SelectItem value="ADMIN">Administrator</SelectItem>
                   <SelectItem value="PATIENT">Patient</SelectItem>
                 </SelectContent>
@@ -355,59 +376,6 @@ export function UsersPage() {
 
               <Button type="submit" disabled={creating}>
                 {creating ? 'Creating...' : 'Create account'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Reset Password Dialog */}
-      <Dialog
-        open={Boolean(resetTarget)}
-        onOpenChange={(next) => {
-          if (!next && !resetting) {
-            setResetTarget(null)
-            setNewPassword('')
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Reset password</DialogTitle>
-            <DialogDescription>
-              Set a new password for {resetTarget?.fullName}.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleResetPassword} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="reset-pw">New password</Label>
-              <Input
-                id="reset-pw"
-                type="password"
-                required
-                minLength={8}
-                placeholder="At least 8 characters"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={resetting}
-                onClick={() => {
-                  setResetTarget(null)
-                  setNewPassword('')
-                }}
-              >
-                Cancel
-              </Button>
-
-              <Button type="submit" disabled={resetting}>
-                {resetting ? 'Updating...' : 'Update password'}
               </Button>
             </DialogFooter>
           </form>
